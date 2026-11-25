@@ -13,7 +13,7 @@ const s3 = new S3Client({
 });
 
 export const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-export const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
+export const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export async function createUploadUrl(contentType: string, size: number) {
   const ext = contentType.split('/')[1];
