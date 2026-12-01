@@ -6,7 +6,7 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 
 * Team Name: Yarakani
 * App Name: TODO
-* App Link: <https://TODO.com/>
+* App Link: https://concert-journal-eosin.vercel.app/
 
 ### Students
 
