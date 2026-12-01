@@ -9,7 +9,7 @@ const PUBLIC_ROUTES = new Set(['/', '/login', '/signup']);
 /* We will exclude Better Auth's own API routes from the auth guard. However, we can't add it to 
 PUBLIC_ROUTES above because we're guarding on route ID, which is safer. We'll use the unsafe method
 of checking on name only for the API routes. See auth check below. */
-const API_AUTH_ROUTE = '/api/auth';
+const API_AUTH_ROUTE = '/api/auth/';
 
 /* This code creates a handler for auth API requests. It should handle requests for the path 
 `/api/auth/*` It is designed for Better Auth requests to Sveltekit. */
