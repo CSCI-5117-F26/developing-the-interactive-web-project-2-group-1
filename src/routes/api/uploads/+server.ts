@@ -3,8 +3,9 @@ import { ALLOWED_TYPES, MAX_BYTES, createUploadUrl } from '#lib/server/r2.ts';
 import type { UploadUrlRequest, UploadUrlResponse } from '#lib/types.ts';
 import type { RequestHandler } from './$types';
 
-// TODO: require a logged-in user
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({ request, locals }) => {
+	if (!locals.user) error(401, 'Not logged in');
+
 	let body: Partial<UploadUrlRequest>;
 	try {
 		body = await request.json();
