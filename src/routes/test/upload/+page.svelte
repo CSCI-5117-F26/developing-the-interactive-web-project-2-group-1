@@ -2,7 +2,7 @@
 	import { PUBLIC_R2_URL } from '$app/env/public';
 	import { uploadPhoto } from '#lib/upload.ts';
 
-	type Result = { name: string; originalKB: number; uploadedKB: number; url: string };
+	type Result = { id: string; name: string; originalKB: number; uploadedKB: number; url: string };
 
 	let status = $state('');
 	let error = $state('');
@@ -18,8 +18,9 @@
 		for (const [i, file] of files.entries()) {
 			status = `Uploading ${i + 1} of ${files.length}: ${file.name}`;
 			try {
-				const { key, blob } = await uploadPhoto(file);
+				const { id, key, blob } = await uploadPhoto(file);
 				results.push({
+					id,
 					name: file.name,
 					originalKB: kb(file.size),
 					uploadedKB: kb(blob.size),
@@ -44,9 +45,9 @@
 {#if error}<p class="error">{error}</p>{/if}
 
 <ul>
-	{#each results as r (r.url)}
+	{#each results as r (r.id)}
 		<li>
-			<p>{r.name}: {r.originalKB} KB → {r.uploadedKB} KB</p>
+			<p>{r.name}: {r.originalKB} KB → {r.uploadedKB} KB (photo {r.id})</p>
 			<img src={r.url} alt={r.name} />
 		</li>
 	{/each}

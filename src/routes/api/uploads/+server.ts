@@ -28,6 +28,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		error(413, `File is too large (max ${MAX_BYTES / 1024 / 1024} MB)`);
 	}
 
-	const result: UploadUrlResponse = await createUploadUrl(contentType, size);
+	const result: UploadUrlResponse = await createUploadUrl(locals.user.id, contentType, size);
 	return json(result);
 };
