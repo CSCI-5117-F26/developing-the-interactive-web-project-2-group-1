@@ -69,7 +69,13 @@ Which (if any) progressive web app feature(s) does your app support?
 
 ![Concert page mockup](docs/mockups/6-concert-page.png)
 
-*Page where all concert information exists. Includes images the user has uploaded, concert info, setlist extracted from setlist.fm, etc.*
+*Page where all concert information exists. Includes images the user has uploaded, concert info, setlist extracted from setlist.fm, etc. Press edit to edit concert details*
+
+### 7. Edit Concert
+
+![Concert page mockup](docs/mockups/7-edit-concert.png)
+
+*Edit details of an existing concert.*
 
 
 ## Testing Notes
