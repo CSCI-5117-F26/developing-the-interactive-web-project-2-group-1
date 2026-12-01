@@ -1,9 +1,4 @@
-import type {
-	SavePhotoRequest,
-	SavePhotoResponse,
-	UploadUrlRequest,
-	UploadUrlResponse
-} from '#lib/types.ts';
+import type { SavePhotoRequest, UploadUrlRequest, UploadUrlResponse } from '#lib/types.ts';
 
 export async function resizeImage(file: File, maxEdge = 2048, quality = 0.85): Promise<Blob> {
 	let bitmap: ImageBitmap;
@@ -29,8 +24,11 @@ export async function resizeImage(file: File, maxEdge = 2048, quality = 0.85): P
 	);
 }
 
-/** Resizes image, uploads it to R2 with a presigned URL, then saves a photo record. */
-export async function uploadPhoto(file: File): Promise<{ id: string; key: string; blob: Blob }> {
+/** Resizes image, uploads it to R2 with a presigned URL, then adds it to the concert. */
+export async function uploadPhoto(
+	file: File,
+	concertId: string
+): Promise<{ key: string; blob: Blob }> {
 	const blob = await resizeImage(file);
 
 	const req: UploadUrlRequest = { contentType: blob.type, size: blob.size };
@@ -52,7 +50,7 @@ export async function uploadPhoto(file: File): Promise<{ id: string; key: string
 	});
 	if (!put.ok) throw new Error(`R2 rejected the upload (${put.status})`);
 
-	const saveReq: SavePhotoRequest = { key };
+	const saveReq: SavePhotoRequest = { concertId, key };
 	const save = await fetch('/api/photos', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -62,7 +60,6 @@ export async function uploadPhoto(file: File): Promise<{ id: string; key: string
 		const { message } = await save.json().catch(() => ({ message: save.statusText }));
 		throw new Error(`Failed to save photo: ${message}`);
 	}
-	const { id }: SavePhotoResponse = await save.json();
 
-	return { id, key, blob };
+	return { key, blob };
 }

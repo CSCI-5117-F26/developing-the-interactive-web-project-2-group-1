@@ -1,7 +1,8 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
+import { ObjectId } from 'mongodb';
 import { ALLOWED_TYPES, MAX_BYTES, getObjectInfo, photoKeyPrefix } from '#lib/server/r2.ts';
-import { photos } from '#lib/server/photos.ts';
-import type { SavePhotoRequest, SavePhotoResponse } from '#lib/types.ts';
+import { concerts, type ConcertPhoto } from '#lib/server/concerts.ts';
+import type { SavePhotoRequest } from '#lib/types.ts';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -14,7 +15,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		error(400, 'Expected a JSON body');
 	}
 
-	const { key } = body;
+	const { concertId, key } = body;
+
+	if (typeof concertId !== 'string' || !/^[0-9a-f]{24}$/i.test(concertId)) {
+		error(400, 'concertId is invalid');
+	}
 
 	// Only accept keys from this user's own folder
 	if (typeof key !== 'string' || !key.startsWith(photoKeyPrefix(locals.user.id))) {
@@ -28,22 +33,23 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		error(400, 'Uploaded file is not an allowed image');
 	}
 
-	const photo = await photos.findOneAndUpdate(
-		{ key },
-		{
-			$setOnInsert: {
-				key,
-				userId: locals.user.id,
-				concertId: null,
-				contentType: info.contentType,
-				size: info.size,
-				createdAt: new Date()
-			}
-		},
-		{ upsert: true, returnDocument: 'after' }
-	);
-	if (!photo) error(500, 'Failed to save photo');
+	const photo: ConcertPhoto = {
+		key,
+		contentType: info.contentType,
+		size: info.size,
+		createdAt: new Date()
+	};
 
-	const result: SavePhotoResponse = { id: photo._id.toString(), key: photo.key };
-	return json(result, { status: 201 });
+	const _id = new ObjectId(concertId);
+	const result = await concerts.updateOne(
+		{ _id, userId: locals.user.id, 'photos.key': { $ne: key } },
+		{ $push: { photos: photo }, $set: { updatedAt: new Date() } }
+	);
+
+	if (result.matchedCount === 0) {
+		const owned = await concerts.countDocuments({ _id, userId: locals.user.id }, { limit: 1 });
+		if (!owned) error(404, 'Concert not found');
+	}
+
+	return new Response(null, { status: 204 });
 };
