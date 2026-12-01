@@ -13,5 +13,8 @@ export const variables = defineEnvVars({
 	R2_SECRET_ACCESS_KEY: { schema: required },
 	R2_BUCKET: { schema: required },
 
-	PUBLIC_R2_URL: { public: true, schema: required }
+	PUBLIC_R2_URL: { public: true, schema: required },
+
+	BETTER_AUTH_SECRET: { schema: required },
+	BETTER_AUTH_URL: { schema: required }
 });
