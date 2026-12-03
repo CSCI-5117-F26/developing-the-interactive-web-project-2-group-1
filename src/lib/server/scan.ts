@@ -4,9 +4,10 @@ import { GoogleGenAI, ApiError } from '@google/genai';
 import { z } from 'zod';
 import { GEMINI_API_KEY } from '$app/env/private';
 
-// The free tier only gives us ~20 scans a day per model, so if the first one
-// runs out we just switch to the lite one (it was just as accurate in testing).
-const MODELS = ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+// lite goes first because it's way faster (under a second) and read every ticket
+// just as well in testing. if it's busy or out of free scans for the day
+// (~20 per model), we use the other one
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash'];
 
 const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
@@ -122,11 +123,13 @@ function clean(scan: ConcertScan): ConcertScan {
 	return d;
 }
 
-// Calls Gemini once. It's sometimes overloaded (503), so we wait a bit and try again.
-// A 429 means we hit the daily limit, so we move on to the next model.
+// Calls Gemini. if a model is overloaded (503) or out of free scans (429) we don't
+// sit around waiting on it, we just try the other one. if both fail we give it
+// one more go after a couple seconds, then give up
 async function generate(contents: unknown[]): Promise<string> {
-	for (const model of MODELS) {
-		for (let attempt = 0; attempt < 4; attempt++) {
+	for (let round = 0; round < 2; round++) {
+		if (round > 0) await sleep(2000);
+		for (const model of MODELS) {
 			try {
 				const resp = await ai.models.generateContent({
 					model,
@@ -139,16 +142,15 @@ async function generate(contents: unknown[]): Promise<string> {
 				});
 				return resp.text ?? '';
 			} catch (e) {
-				if (e instanceof ApiError && e.status === 429) break; // out of quota, try the next one
-				if (e instanceof ApiError && e.status >= 500 && attempt < 3) {
-					await sleep(2000 * 2 ** attempt);
-					continue;
-				}
-				throw e;
+				const busy = e instanceof ApiError && (e.status === 429 || e.status >= 500);
+				if (!busy) throw e;
+				console.warn(
+					`${model} is busy or out of quota (${(e as ApiError).status}), trying the next one`
+				);
 			}
 		}
 	}
-	throw new ScanError('Gemini daily quota used up on every model. Try again tomorrow.');
+	throw new ScanError('Gemini is busy or out of free scans right now. Try again in a bit.');
 }
 
 export async function scanConcert(data: Uint8Array, mimeType: string): Promise<ConcertScan> {
