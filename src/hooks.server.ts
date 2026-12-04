@@ -2,7 +2,7 @@
 import { auth } from "#lib/auth.js";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { building } from "$app/env";
-import { redirect } from '@sveltejs/kit';
+import { json, redirect } from '@sveltejs/kit';
 
 // see comments below on protecting multiple endpoints. Add all public endpoints here
 const PUBLIC_ROUTES = new Set(['/', '/login', '/signup']);
@@ -31,6 +31,9 @@ export async function handle({ event, resolve }) {
      * to also add another check for API_AUTH_ROUTE since without it the auth system 
      * broke. */
     if (!event.locals.user && !PUBLIC_ROUTES.has(event.route.id ?? '') && !event.url.pathname.startsWith(API_AUTH_ROUTE)) {
+        if (event.url.pathname.startsWith('/api/')) {
+            return json({ message: 'Not logged in' }, { status: 401 });
+        }
         redirect(303, '/login');
     }
 
