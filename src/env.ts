@@ -16,5 +16,8 @@ export const variables = defineEnvVars({
 	PUBLIC_R2_URL: { public: true, schema: required },
 
 	BETTER_AUTH_SECRET: { schema: required },
-	BETTER_AUTH_URL: { schema: required }
+	BETTER_AUTH_URL: { schema: required },
+
+	GEMINI_API_KEY: { schema: required }, // ticket scanning (Google AI Studio)
+	SETLISTFM_API_KEY: { schema: required } // setlist lookup (api.setlist.fm)
 });

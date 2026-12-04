@@ -100,8 +100,8 @@ along with a very brief caption:**
 **Document integrations with 3rd Party code or services here.
 Please do not document required libraries (e.g., VUE, Firebase, vuefire).**
 
-* Library or service name: description of use
-* ...
+* [Google Gemini API](https://ai.google.dev/) (`@google/genai`): reads the artist, venue, city and date off a photo of a ticket, wristband, screenshot or PDF. Uses `gemini-3.5-flash-lite`, and falls back to `gemini-3.6-flash` if it's busy or out of free requests. Needs `GEMINI_API_KEY`.
+* [setlist.fm API](https://api.setlist.fm/docs/1.0/index.html): finds the show that matches the scanned ticket and pulls its setlist. Needs `SETLISTFM_API_KEY` (free key from setlist.fm, limited to about 2 requests a second).
 
 **If there's anything else you would like to disclose about how your project
 relied on external code, expertise, or anything else, please disclose that
