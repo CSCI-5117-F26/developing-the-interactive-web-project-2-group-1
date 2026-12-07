@@ -4,6 +4,8 @@
 	import { FieldGroup, Field, FieldLabel, FieldDescription } from "#lib/components/ui/field/index.js";
 	import { Input } from "#lib/components/ui/input/index.js";
 	import { authClient } from "#lib/auth-client.ts"; //my addition -rsa
+	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 
 	const id = $props.id();
 
@@ -18,6 +20,7 @@
 		error = '';
 		const { error: err } = await authClient.signIn.email({ email, password });
 		if (err) error = err.message ?? 'Sign in failed';
+		else goto(resolve('/concerts'));
 	}
 </script>
 
