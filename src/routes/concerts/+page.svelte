@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Ticket, User } from '@lucide/svelte';
+	import { Plus, Ticket, User } from '@lucide/svelte';
 	import { authClient } from '#lib/auth-client.ts';
 	import ConcertCard from '#lib/components/ConcertCard.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -85,3 +85,11 @@
 		</section>
 	{/each}
 </main>
+
+<a
+	href={resolve('/scan')}
+	aria-label="Add a concert"
+	class="fixed bottom-6 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
+>
+	<Plus class="size-7" />
+</a>
