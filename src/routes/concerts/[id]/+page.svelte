@@ -2,9 +2,35 @@
 	import { resolve } from '$app/paths';
 	import { ChevronLeft, MapPin } from '@lucide/svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data } = $props();
 	let concert = $derived(data.concert);
+	let copied = $state(false);
+
+	async function share() {
+		const text =
+			concert.artist +
+			' at ' +
+			concert.venue +
+			', ' +
+			concert.city +
+			' (' +
+			formatConcertDate(concert.date) +
+			')';
+
+		if (navigator.share) {
+			try {
+				await navigator.share({ text: text });
+			} catch {
+				return;
+			}
+		} else {
+			await navigator.clipboard.writeText(text);
+			copied = true;
+			setTimeout(() => (copied = false), 2000);
+		}
+	}
 
 	function timesSeenText(count: number) {
 		let suffix = 'th';
@@ -55,5 +81,20 @@
 				{timesSeenText(concert.timesSeen)}
 			</span>
 		{/if}
+
+		<div class="mt-6 flex gap-3">
+			<Button
+				href="https://www.tunemymusic.com/"
+				target="_blank"
+				rel="noreferrer"
+				size="lg"
+				class="h-11 flex-1"
+			>
+				Listen
+			</Button>
+			<Button onclick={share} variant="outline" size="lg" class="h-11 flex-1">
+				{copied ? 'Copied!' : 'Share'}
+			</Button>
+		</div>
 	</main>
 </div>
