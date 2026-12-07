@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ChevronLeft, ExternalLink, MapPin, Plus } from '@lucide/svelte';
+	import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, MapPin, Plus } from '@lucide/svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -14,7 +14,20 @@
 		{ number: 3, name: 'Blame' },
 		{ number: 4, name: 'How Deep Is Your Love' },
 		{ number: 5, name: 'Slide' },
-		{ number: 6, name: 'This Is What You Came For' }
+		{ number: 6, name: 'This Is What You Came For' },
+		{ number: 7, name: 'Outside' },
+		{ number: 8, name: 'Sweet Nothing' },
+		{ number: 9, name: 'I Need Your Love' },
+		{ number: 10, name: 'Under Control' },
+		{ number: 11, name: 'Promises' },
+		{ number: 12, name: 'Giant' },
+		{ number: 13, name: 'Miracle' },
+		{ number: 14, name: 'Thinking About You' },
+		{ number: 15, name: 'Feels' },
+		{ number: 16, name: 'Rollin' },
+		{ number: 17, name: 'Desire' },
+		{ number: 18, name: 'Potion' },
+		{ number: 19, name: 'Bounce' }
 	];
 	const placeholderEncore = [
 		{ number: 20, name: 'We Found Love' },
@@ -24,6 +37,7 @@
 	let { data } = $props();
 	let concert = $derived(data.concert);
 	let copied = $state(false);
+	let showAllSongs = $state(false);
 
 	let fileInput = $state<HTMLInputElement>();
 	let uploading = $state(false);
@@ -150,25 +164,38 @@
 
 			<ol>
 				{#each placeholderMainSet as song (song.number)}
-					<li class="flex gap-4 border-b border-border py-3">
-						<span class="w-6 text-right text-muted-foreground">{song.number}</span>
-						<span>{song.name}</span>
-					</li>
+					{#if showAllSongs || song.number <= 5}
+						<li class="flex gap-4 border-b border-border py-3">
+							<span class="w-6 text-right text-muted-foreground">{song.number}</span>
+							<span>{song.name}</span>
+						</li>
+					{/if}
 				{/each}
 			</ol>
 
-			<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">ENCORE</p>
-			<ol>
-				{#each placeholderEncore as song (song.number)}
-					<li class="flex gap-4 border-b border-border py-3">
-						<span class="w-6 text-right text-muted-foreground">{song.number}</span>
-						<span>{song.name}</span>
-					</li>
-				{/each}
-			</ol>
+			{#if showAllSongs}
+				<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">ENCORE</p>
+				<ol>
+					{#each placeholderEncore as song (song.number)}
+						<li class="flex gap-4 border-b border-border py-3">
+							<span class="w-6 text-right text-muted-foreground">{song.number}</span>
+							<span>{song.name}</span>
+						</li>
+					{/each}
+				</ol>
+			{/if}
 
-			<button class="mt-4 font-semibold text-primary">
-				Show all {placeholderSongCount} songs
+			<button
+				onclick={() => (showAllSongs = !showAllSongs)}
+				class="mt-4 flex items-center gap-1 font-semibold text-primary"
+			>
+				{#if showAllSongs}
+					Show less
+					<ChevronUp class="size-4" />
+				{:else}
+					Show all {placeholderSongCount} songs
+					<ChevronDown class="size-4" />
+				{/if}
 			</button>
 			<a
 				href="https://www.setlist.fm"
