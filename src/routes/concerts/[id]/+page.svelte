@@ -1,12 +1,57 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ChevronLeft, MapPin } from '@lucide/svelte';
+	import { ChevronLeft, ExternalLink, MapPin, Plus } from '@lucide/svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
+	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
+
+	const placeholderSongCount = 21;
+	const placeholderMainSet = [
+		{ number: 1, name: 'Summer' },
+		{ number: 2, name: 'Feel So Close' },
+		{ number: 3, name: 'Blame' },
+		{ number: 4, name: 'How Deep Is Your Love' },
+		{ number: 5, name: 'Slide' },
+		{ number: 6, name: 'This Is What You Came For' }
+	];
+	const placeholderEncore = [
+		{ number: 20, name: 'We Found Love' },
+		{ number: 21, name: 'One Kiss' }
+	];
 
 	let { data } = $props();
 	let concert = $derived(data.concert);
 	let copied = $state(false);
+
+	let fileInput = $state<HTMLInputElement>();
+	let uploading = $state(false);
+	let uploadError = $state('');
+
+	function pickPhotos() {
+		fileInput?.click();
+	}
+
+	async function onPhotosPicked() {
+		if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+			return;
+		}
+
+		uploading = true;
+		uploadError = '';
+		for (const file of fileInput.files) {
+			try {
+				await uploadPhoto(file, concert.id);
+			} catch (e) {
+				uploadError = e instanceof Error ? e.message : 'Upload failed';
+				break;
+			}
+		}
+		uploading = false;
+		fileInput.value = '';
+		await invalidateAll();
+	}
 
 	async function share() {
 		const text =
@@ -96,5 +141,89 @@
 				{copied ? 'Copied!' : 'Share'}
 			</Button>
 		</div>
+
+		<section class="mt-8">
+			<div class="mb-3 flex items-baseline justify-between">
+				<h2 class="text-2xl font-bold">Setlist</h2>
+				<span class="text-muted-foreground">{placeholderSongCount} songs</span>
+			</div>
+
+			<ol>
+				{#each placeholderMainSet as song (song.number)}
+					<li class="flex gap-4 border-b border-border py-3">
+						<span class="w-6 text-right text-muted-foreground">{song.number}</span>
+						<span>{song.name}</span>
+					</li>
+				{/each}
+			</ol>
+
+			<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">ENCORE</p>
+			<ol>
+				{#each placeholderEncore as song (song.number)}
+					<li class="flex gap-4 border-b border-border py-3">
+						<span class="w-6 text-right text-muted-foreground">{song.number}</span>
+						<span>{song.name}</span>
+					</li>
+				{/each}
+			</ol>
+
+			<button class="mt-4 font-semibold text-primary">
+				Show all {placeholderSongCount} songs
+			</button>
+			<a
+				href="https://www.setlist.fm"
+				target="_blank"
+				rel="noreferrer"
+				class="mt-2 flex items-center gap-1 text-sm text-muted-foreground"
+			>
+				Setlist from setlist.fm
+				<ExternalLink class="size-3.5" />
+			</a>
+		</section>
+
+		<section class="mt-8">
+			<div class="mb-3 flex items-center justify-between">
+				<h2 class="text-2xl font-bold">Photos</h2>
+				<button onclick={pickPhotos} disabled={uploading} class="font-semibold text-primary">
+					{uploading ? 'Uploading…' : 'Add'}
+				</button>
+			</div>
+
+			{#if uploadError}
+				<p class="mb-3 text-sm text-destructive">{uploadError}</p>
+			{/if}
+
+			<div class="grid grid-cols-3 gap-2">
+				{#each concert.photoUrls as url (url)}
+					<img src={url} alt="" class="aspect-square w-full rounded-xl object-cover" />
+				{/each}
+				<button
+					onclick={pickPhotos}
+					disabled={uploading}
+					aria-label="Add photos"
+					class="flex aspect-square items-center justify-center rounded-xl border-2 border-dashed border-border text-muted-foreground"
+				>
+					<Plus class="size-6" />
+				</button>
+			</div>
+
+			<input
+				bind:this={fileInput}
+				onchange={onPhotosPicked}
+				type="file"
+				accept="image/*"
+				multiple
+				class="hidden"
+			/>
+		</section>
+
+		<section class="mt-8">
+			<h2 class="mb-3 text-2xl font-bold">Your ticket</h2>
+			{#if concert.ticketUrl}
+				<img src={concert.ticketUrl} alt="Your ticket" class="w-full rounded-xl" />
+			{:else}
+				<img src={placeholderTicket} alt="Example ticket" class="w-full rounded-xl" />
+			{/if}
+		</section>
 	</main>
 </div>
