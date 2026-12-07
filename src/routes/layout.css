@@ -127,3 +127,8 @@
 		@apply font-sans;
 	}
 }
+
+/* For splash page, makes scroll effect when clicking "#links" -rsa */
+html {
+	scroll-behavior: smooth;
+}
