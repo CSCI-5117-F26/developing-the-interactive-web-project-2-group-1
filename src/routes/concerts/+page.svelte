@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { Plus, Ticket, User } from '@lucide/svelte';
 	import { authClient } from '#lib/auth-client.ts';
+	import AddConcertDrawer from '#lib/components/AddConcertDrawer.svelte';
 	import ConcertCard from '#lib/components/ConcertCard.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ConcertSummary } from '#lib/types.ts';
@@ -26,6 +27,7 @@
 	}
 
 	let groups = $derived(groupByYear(data.concerts));
+	let addDrawerOpen = $state(false);
 
 	async function logOut() {
 		await authClient.signOut();
@@ -61,7 +63,7 @@
 			<p class="mt-2 max-w-xs text-muted-foreground">
 				Scan a ticket or search for a show to start your concert journal.
 			</p>
-			<Button href={resolve('/scan')} size="lg" class="mt-6 rounded-full px-6">
+			<Button onclick={() => (addDrawerOpen = true)} size="lg" class="mt-6 rounded-full px-6">
 				Add your first concert
 			</Button>
 		</div>
@@ -86,10 +88,12 @@
 	{/each}
 </main>
 
-<a
-	href={resolve('/scan')}
+<button
+	onclick={() => (addDrawerOpen = true)}
 	aria-label="Add a concert"
 	class="fixed bottom-6 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
 >
 	<Plus class="size-7" />
-</a>
+</button>
+
+<AddConcertDrawer bind:open={addDrawerOpen} />
