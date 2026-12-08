@@ -13,7 +13,7 @@
 		<p class="mt-4 text-2xl">Your ticket to great memories</p>
 	</div>
 
-<div class="relative m-auto w-full max-w-sm opacity-90">
+<div class="relative m-auto w-3/5 max-w-sm opacity-90">
 <LoginForm />
 </div>
 
