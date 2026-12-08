@@ -25,12 +25,14 @@
 		onedit
 	}: {
 		details: ShowDetails;
-		onchoose: (choice: ShowChoice) => void;
+		onchoose: (choice: ShowChoice) => Promise<void>; // saves it, throws if that fails
 		onedit: () => void; // back to the form
 	} = $props();
 
 	let loading = $state(true);
 	let errorMsg = $state('');
+	let saving = $state(false);
+	let saveError = $state('');
 	let result = $state<FindResult | null>(null);
 	let selectedId = $state<string | null>(null);
 
@@ -102,16 +104,31 @@
 			: `${Math.abs(days)} days ${when} your ticket`;
 	}
 
+	// hand it to the page to save, and show "Saving…" / the error while that happens
+	async function choose(choice: ShowChoice) {
+		if (saving) return;
+		saving = true;
+		saveError = '';
+		try {
+			await onchoose(choice);
+		} catch (err) {
+			saveError = err instanceof Error ? err.message : "Couldn't save that, try again";
+		} finally {
+			saving = false;
+		}
+	}
+
 	function addPicked() {
 		const show = options.find((o) => o.setlist_id === selectedId);
-		if (show) onchoose({ show, details });
+		if (show) choose({ show, details });
 	}
 
 	function saveAnyway() {
 		extra = { ...details };
+		saveError = '';
 		// all there already? then just save
 		if (details.date && details.venue && details.city) {
-			onchoose({ show: null, details });
+			choose({ show: null, details });
 		} else {
 			askingForMissing = true;
 		}
@@ -125,9 +142,15 @@
 			city: extra.city.trim()
 		};
 		if (!filled.date || !filled.venue || !filled.city) return;
-		onchoose({ show: null, details: filled });
+		choose({ show: null, details: filled });
 	}
 </script>
+
+{#snippet saveProblem()}
+	{#if saveError}
+		<p class="text-center text-sm text-destructive">{saveError}</p>
+	{/if}
+{/snippet}
 
 {#if loading}
 	<div class="flex flex-1 flex-col items-center justify-center gap-3 py-24">
@@ -140,9 +163,18 @@
 		<p class="text-sm text-muted-foreground">{errorMsg}</p>
 	</div>
 	<div class="mt-auto flex flex-col gap-3">
-		<Button size="lg" class="w-full rounded-full" onclick={() => start(details)}>Try again</Button>
-		<Button variant="outline" size="lg" class="w-full rounded-full" onclick={saveAnyway}>
-			Save it anyway
+		{@render saveProblem()}
+		<Button size="lg" class="w-full rounded-full" disabled={saving} onclick={() => start(details)}>
+			Try again
+		</Button>
+		<Button
+			variant="outline"
+			size="lg"
+			class="w-full rounded-full"
+			disabled={saving}
+			onclick={saveAnyway}
+		>
+			{saving ? 'Saving…' : 'Save it anyway'}
 		</Button>
 	</div>
 {:else if askingForMissing}
@@ -180,11 +212,15 @@
 				</Field>
 			{/if}
 			<div class="flex flex-col gap-3 pt-2">
-				<Button type="submit" size="lg" class="w-full rounded-full">Save concert</Button>
+				{@render saveProblem()}
+				<Button type="submit" size="lg" class="w-full rounded-full" disabled={saving}>
+					{saving ? 'Saving…' : 'Save concert'}
+				</Button>
 				<Button
 					variant="outline"
 					size="lg"
 					class="w-full rounded-full"
+					disabled={saving}
 					onclick={() => (askingForMissing = false)}
 				>
 					Back
@@ -208,8 +244,17 @@
 		{/if}
 	</div>
 	<div class="mt-auto flex flex-col gap-3">
-		<Button size="lg" class="w-full rounded-full" onclick={saveAnyway}>Save it anyway</Button>
-		<Button variant="outline" size="lg" class="w-full rounded-full" onclick={onedit}>
+		{@render saveProblem()}
+		<Button size="lg" class="w-full rounded-full" disabled={saving} onclick={saveAnyway}>
+			{saving ? 'Saving…' : 'Save it anyway'}
+		</Button>
+		<Button
+			variant="outline"
+			size="lg"
+			class="w-full rounded-full"
+			disabled={saving}
+			onclick={onedit}
+		>
 			Edit details
 		</Button>
 	</div>
@@ -263,10 +308,22 @@
 	</ul>
 
 	<div class="mt-6 flex flex-col gap-3">
-		<Button size="lg" class="w-full rounded-full" disabled={!selectedId} onclick={addPicked}>
-			Yes, add this show
+		{@render saveProblem()}
+		<Button
+			size="lg"
+			class="w-full rounded-full"
+			disabled={!selectedId || saving}
+			onclick={addPicked}
+		>
+			{saving ? 'Saving…' : 'Yes, add this show'}
 		</Button>
-		<Button variant="outline" size="lg" class="w-full rounded-full" onclick={saveAnyway}>
+		<Button
+			variant="outline"
+			size="lg"
+			class="w-full rounded-full"
+			disabled={saving}
+			onclick={saveAnyway}
+		>
 			None of these, save it anyway
 		</Button>
 	</div>

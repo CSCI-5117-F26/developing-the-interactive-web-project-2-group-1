@@ -2,7 +2,9 @@
 	// scan a ticket: take a picture with the camera (or upload one), then we send it
 	// to /api/scan and Gemini reads the details off it. then they check what it read
 	// and pick the right show from setlist.fm
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { saveConcert } from '#lib/save-concert.ts';
 	import { ImageUp, LoaderCircle, RotateCcw } from '@lucide/svelte';
 	import AppHeader from '#lib/components/app-header.svelte';
 	import Camera from '#lib/components/scan/camera.svelte';
@@ -149,9 +151,11 @@
 		step = 'pick';
 	}
 
-	function save(choice: ShowChoice) {
-		// saving comes next, this just has what to save for now
-		console.log('would save', choice);
+	// if this throws, the pick-show screen shows the error
+	async function save(choice: ShowChoice) {
+		await saveConcert(choice);
+		// TODO: go to the new concert's page once that's built, the list for now
+		await goto(resolve('/concerts'));
 	}
 
 	function retake() {

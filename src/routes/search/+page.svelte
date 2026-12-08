@@ -1,7 +1,9 @@
 <script lang="ts">
 	// find a show by typing it in, for when you don't have a ticket to scan.
 	// same form and same pick-a-show screen as the scan page, just no photo
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { saveConcert } from '#lib/save-concert.ts';
 	import AppHeader from '#lib/components/app-header.svelte';
 	import ShowDetailsForm, { type ShowDetails } from '#lib/components/scan/show-details-form.svelte';
 	import ConfirmShow, { type ShowChoice } from '#lib/components/scan/confirm-show.svelte';
@@ -14,9 +16,11 @@
 		step = 'pick';
 	}
 
-	function save(choice: ShowChoice) {
-		// saving comes next, this just has what to save for now
-		console.log('would save', choice);
+	// if this throws, the pick-show screen shows the error
+	async function save(choice: ShowChoice) {
+		await saveConcert(choice);
+		// TODO: go to the new concert's page once that's built, the list for now
+		await goto(resolve('/concerts'));
 	}
 </script>
 
