@@ -3,7 +3,7 @@ import { concerts, noSetlist } from '#lib/server/concerts.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	if (!locals.user) redirect(303, '/login');
+	if (!locals.user) redirect(303, '/');
 
 	const list = await concerts.find({ userId: locals.user.id }).sort({ date: -1 }).toArray();
 
@@ -19,7 +19,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 // Handles <form method="POST" action="?/createTestConcert"> on the page
 export const actions: Actions = {
 	createTestConcert: async ({ locals }) => {
-		if (!locals.user) redirect(303, '/login');
+		if (!locals.user) redirect(303, '/');
 
 		const now = new Date();
 		await concerts.insertOne({
