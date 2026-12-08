@@ -4,7 +4,7 @@
 	// and pick the right show from setlist.fm
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { saveConcert } from '#lib/save-concert.ts';
+	import { canUploadTicket, saveConcert, uploadTicket } from '#lib/save-concert.ts';
 	import { ImageUp, LoaderCircle, RotateCcw } from '@lucide/svelte';
 	import AppHeader from '#lib/components/app-header.svelte';
 	import Camera from '#lib/components/scan/camera.svelte';
@@ -39,6 +39,9 @@
 
 	let fileInput = $state<HTMLInputElement>();
 	let request: AbortController | null = null;
+
+	// the shrunk copy we sent to Gemini, uploaded as the ticket photo when they save
+	let scannedFile: Blob | null = null;
 
 	// same limit as the server, Vercel won't take anything over 4.5 MB
 	const MAX_BYTES = 4 * 1024 * 1024;
@@ -104,6 +107,7 @@
 
 		try {
 			const file = await shrink(photo);
+			scannedFile = file;
 			if (file.size > MAX_BYTES) {
 				throw new Error('That file is too big, try a screenshot or a smaller photo');
 			}
@@ -153,7 +157,10 @@
 
 	// if this throws, the pick-show screen shows the error
 	async function save(choice: ShowChoice) {
-		await saveConcert(choice);
+		// pdfs (and heic photos the browser couldn't convert) can't go in R2, so those save without a photo
+		const key =
+			scannedFile && canUploadTicket(scannedFile) ? await uploadTicket(scannedFile) : null;
+		await saveConcert(choice, key);
 		// TODO: go to the new concert's page once that's built, the list for now
 		await goto(resolve('/concerts'));
 	}
@@ -164,6 +171,7 @@
 		if (previewUrl) URL.revokeObjectURL(previewUrl);
 		photo = null;
 		previewUrl = null;
+		scannedFile = null;
 		step = 'camera';
 		if (fileInput) fileInput.value = '';
 	}

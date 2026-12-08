@@ -1,9 +1,10 @@
 // save a concert from the scan / search flow.
 // if they picked a show we look it up on setlist.fm again here instead of trusting
-// what the browser sent, then save the songs along with it
+// what the browser sent, then save the songs along with it (and the ticket photo for scans)
 import { error, isHttpError, json } from '@sveltejs/kit';
 import { concerts, noSetlist, type ConcertDoc, type ConcertSetlist } from '#lib/server/concerts.ts';
 import { getSetlist, SetlistError } from '#lib/server/setlistfm.ts';
+import { ALLOWED_TYPES, MAX_BYTES, getObjectInfo, photoKeyPrefix } from '#lib/server/r2.ts';
 import type { SaveConcertRequest, SaveConcertResponse } from '#lib/types.ts';
 
 const isDate = (d: unknown): d is string =>
@@ -79,13 +80,29 @@ export async function POST({ request, locals }) {
 	if (!venue) error(400, 'Venue is missing');
 	if (!city) error(400, 'City is missing');
 
+	// the ticket photo, if they scanned one. same checks as /api/photos:
+	// it has to be in this user's folder and actually be in R2
+	let ticketImageKey: string | null = null;
+	if (body.ticketImageKey) {
+		const key = body.ticketImageKey;
+		if (typeof key !== 'string' || !key.startsWith(photoKeyPrefix(userId))) {
+			error(403, 'Not your upload');
+		}
+		const info = await getObjectInfo(key);
+		if (!info) error(400, "Your ticket photo didn't finish uploading, try again");
+		if (!(ALLOWED_TYPES as readonly string[]).includes(info.contentType) || info.size > MAX_BYTES) {
+			error(400, 'Ticket photo is not an allowed image');
+		}
+		ticketImageKey = key;
+	}
+
 	const now = new Date();
 	const doc: ConcertDoc = {
 		userId,
 		artist: { name: artist, mbid },
 		venue: { name: venue, city, setlistfmId: null },
 		date,
-		ticketImageKey: null,
+		ticketImageKey,
 		photos: [],
 		setlist,
 		createdAt: now,

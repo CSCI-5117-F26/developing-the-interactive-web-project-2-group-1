@@ -10,6 +10,7 @@ export type SaveConcertRequest = {
 	date: string; // YYYY-MM-DD
 	venue: string;
 	city: string;
+	ticketImageKey?: string | null; // R2 key from /api/uploads, scans only
 };
 export type SaveConcertResponse = { id: string };
 
