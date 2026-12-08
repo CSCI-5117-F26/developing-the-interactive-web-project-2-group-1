@@ -1,20 +1,54 @@
-// just enough to show the saved setlist, the real concert page replaces this
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
+import { PUBLIC_R2_URL } from '$app/env/public';
 import { concerts } from '#lib/server/concerts.ts';
 
 export async function load({ locals, params }) {
-	if (!locals.user || !ObjectId.isValid(params.id)) error(404, 'Concert not found');
+	if (!locals.user) {
+		redirect(303, '/login');
+	}
 
-	const concert = await concerts.findOne({ _id: new ObjectId(params.id), userId: locals.user.id });
-	if (!concert) error(404, 'Concert not found');
+	if (!ObjectId.isValid(params.id)) {
+		error(404, 'Concert not found');
+	}
+
+	const concert = await concerts.findOne({
+		_id: new ObjectId(params.id),
+		userId: locals.user.id
+	});
+	if (!concert) {
+		error(404, 'Concert not found');
+	}
+
+	const photoUrls: string[] = [];
+	for (const photo of concert.photos) {
+		photoUrls.push(PUBLIC_R2_URL + '/' + photo.key);
+	}
+
+	let ticketUrl = null;
+	if (concert.ticketImageKey) {
+		ticketUrl = PUBLIC_R2_URL + '/' + concert.ticketImageKey;
+	}
+
+	const timesSeen = await concerts.countDocuments({
+		userId: locals.user.id,
+		'artist.name': concert.artist.name,
+		date: { $lte: concert.date }
+	});
 
 	return {
-		artist: concert.artist.name,
-		date: concert.date,
-		venue: concert.venue.name,
-		city: concert.venue.city,
-		// older test concerts were saved before setlists existed
-		sets: concert.setlist?.sets ?? []
+		concert: {
+			id: concert._id.toString(),
+			artist: concert.artist.name,
+			venue: concert.venue.name,
+			city: concert.venue.city,
+			date: concert.date,
+			photoUrls: photoUrls,
+			ticketUrl: ticketUrl,
+			timesSeen: timesSeen,
+			// older test concerts were saved before setlists existed
+			sets: concert.setlist?.sets ?? [],
+			setlistUrl: concert.setlist?.url ?? null
+		}
 	};
 }
