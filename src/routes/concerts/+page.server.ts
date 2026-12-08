@@ -5,7 +5,7 @@ import type { ConcertSummary } from '#lib/types.ts';
 
 export async function load({ locals }) {
 	if (!locals.user) {
-		redirect(303, '/login');
+		redirect(303, '/');
 	}
 
 	const docs = await concerts.find({ userId: locals.user.id }).sort({ date: -1 }).toArray();
