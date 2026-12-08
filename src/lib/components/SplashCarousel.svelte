@@ -4,8 +4,11 @@
 </script>
 
 <div class="mx-auto max-w-xl">
-    <!-- autoplay code stolen from https://reui.io/components/carousel/c-carousel-5 -->
-	<Carousel.Root plugins={[Autoplay({delay: 2500, stopOnInteraction: false})]} opts={{loop: true}}>
+	<!-- autoplay code stolen from https://reui.io/components/carousel/c-carousel-5 -->
+	<Carousel.Root
+		plugins={[Autoplay({ delay: 2500, stopOnInteraction: false })]}
+		opts={{ loop: true }}
+	>
 		<Carousel.Content>
 			<Carousel.Item>
 				<img src="slideshow/01.jpg" class="aspect-video w-full rounded-lg object-cover" />
