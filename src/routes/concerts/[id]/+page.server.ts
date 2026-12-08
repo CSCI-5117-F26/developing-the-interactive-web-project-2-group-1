@@ -45,7 +45,10 @@ export async function load({ locals, params }) {
 			date: concert.date,
 			photoUrls: photoUrls,
 			ticketUrl: ticketUrl,
-			timesSeen: timesSeen
+			timesSeen: timesSeen,
+			// older test concerts were saved before setlists existed
+			sets: concert.setlist?.sets ?? [],
+			setlistUrl: concert.setlist?.url ?? null
 		}
 	};
 }

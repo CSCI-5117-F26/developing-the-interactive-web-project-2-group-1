@@ -1,284 +1,318 @@
 <script lang="ts">
-	// rough test page for the ticket scanner. pick or take a photo, we shrink it,
-	// send it to /api/scan, then look the show up on setlist.fm
+	// scan a ticket: take a picture with the camera (or upload one), then we send it
+	// to /api/scan and Gemini reads the details off it. then they check what it read
+	// and pick the right show from setlist.fm
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { canUploadTicket, saveConcert, uploadTicket } from '#lib/save-concert.ts';
+	import { ImageUp, LoaderCircle, RotateCcw } from '@lucide/svelte';
+	import AppHeader from '#lib/components/app-header.svelte';
+	import Camera from '#lib/components/scan/camera.svelte';
+	import ShowDetailsForm, {
+		type FieldHints,
+		type ShowDetails
+	} from '#lib/components/scan/show-details-form.svelte';
+	import ConfirmShow, { type ShowChoice } from '#lib/components/scan/confirm-show.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { resizeImage } from '#lib/upload.js';
 	import type { ConcertScan } from '#lib/server/scan.js';
-	import type { FindResult, Setlist } from '#lib/server/setlistfm.js';
 
-	type Candidate = FindResult['alternatives'][number];
+	// which part of the flow we're on
+	//   camera  -> nothing picked yet
+	//   reading -> photo sent, waiting on Gemini
+	//   failed  -> something went wrong (message in errorMsg)
+	//   check   -> "does this look right?" form
+	//   pick    -> "is this your show?" from setlist.fm
+	let step = $state<'camera' | 'reading' | 'failed' | 'check' | 'pick'>('camera');
+	let cameraStatus = $state<'starting' | 'live' | 'denied' | 'unavailable'>('starting');
 
-	let preview = $state<string | null>(null);
-	let scanning = $state(false);
-	let scan = $state<ConcertScan | null>(null);
-	let errorMsg = $state<string | null>(null);
+	// the photo (or pdf) we're scanning, plus a preview url to show it
+	let photo = $state<Blob | null>(null);
+	let previewUrl = $state<string | null>(null);
 
-	let lookingUp = $state(false);
-	let found = $state<FindResult | null>(null);
-	let picked = $state<Setlist | null>(null);
-	let loadingId = $state<string | null>(null);
+	let errorMsg = $state('');
 
-	// copied from Blake's upload.ts on the object-storage branch, remove this once that's merged.
-	// phone photos are huge and Vercel won't take anything over 4.5 MB, so shrink them first
-	async function resizeImage(file: File, maxEdge = 1600, quality = 0.85): Promise<Blob> {
-		const bitmap = await createImageBitmap(file);
-		const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
-		const canvas = document.createElement('canvas');
-		canvas.width = Math.round(bitmap.width * scale);
-		canvas.height = Math.round(bitmap.height * scale);
-		canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-		bitmap.close();
-		return new Promise((resolve, reject) =>
-			canvas.toBlob(
-				(blob) => (blob ? resolve(blob) : reject(new Error("Couldn't shrink that image"))),
-				'image/jpeg',
-				quality
-			)
-		);
+	// what goes in the form, and notes on the fields the scan wasn't sure about
+	let details = $state<ShowDetails>({ artist: '', date: '', venue: '', city: '' });
+	let hints = $state<FieldHints>({});
+	let scanNote = $state<string | null>(null);
+
+	let fileInput = $state<HTMLInputElement>();
+	let request: AbortController | null = null;
+
+	// the shrunk copy we sent to Gemini, uploaded as the ticket photo when they save
+	let scannedFile: Blob | null = null;
+
+	// same limit as the server, Vercel won't take anything over 4.5 MB
+	const MAX_BYTES = 4 * 1024 * 1024;
+
+	// below this Gemini is guessing on at least one of artist/venue/date
+	const UNSURE = 0.7;
+
+	function usePhoto(file: Blob) {
+		if (previewUrl) URL.revokeObjectURL(previewUrl);
+		photo = file;
+		// pdfs can't be shown as an image, so no preview for those
+		previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+		readTicket();
 	}
 
-	// fetch + read the json, and turn errors (or taking way too long) into a readable message
-	async function getJson(url: string, init: RequestInit = {}, timeoutMs = 60_000) {
-		let res: Response;
-		try {
-			res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
-		} catch (err) {
-			if (err instanceof DOMException && err.name === 'TimeoutError') {
-				throw new Error('That took too long, try again', { cause: err });
-			}
-			throw err;
-		}
-		const body = await res.json().catch(() => null);
-		if (!res.ok) throw new Error(body?.message ?? `Request failed (${res.status})`);
-		// if we got logged out, the server sends back the login page instead of json
-		if (body === null) throw new Error('Got a weird response, are you still logged in?');
-		return body;
-	}
-
-	async function onPick(e: Event) {
+	function onUpload(e: Event) {
 		const file = (e.currentTarget as HTMLInputElement).files?.[0];
-		if (!file) return;
+		if (file) usePhoto(file);
+	}
 
-		scan = null;
-		found = null;
-		picked = null;
-		errorMsg = null;
-		if (preview) URL.revokeObjectURL(preview);
-		preview = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+	// uploads can be huge straight off a phone, so shrink them like the camera does.
+	// camera photos are already small, and pdfs can't be resized so they go as-is
+	async function shrink(file: Blob): Promise<Blob> {
+		if (!(file instanceof File) || !file.type.startsWith('image/')) return file;
+		try {
+			return await resizeImage(file, 1600);
+		} catch {
+			// some browsers can't open iphone heic photos, but Gemini can, so just send the original
+			return file;
+		}
+	}
 
-		// PDFs go up as they are. for photos we try to shrink them, but some browsers
-		// can't read iPhone HEIC files, so if that fails just send the original
-		let upload: Blob = file;
-		if (file.type.startsWith('image/')) {
-			try {
-				upload = await resizeImage(file);
-			} catch {
-				upload = file;
+	// turn what Gemini sent back into form values, and flag anything worth double checking
+	function fillForm(scan: ConcertScan) {
+		details = {
+			artist: scan.artist ?? '',
+			date: scan.date ?? '',
+			venue: scan.venue ?? '',
+			city: scan.city ?? ''
+		};
+
+		const unsure = scan.confidence < UNSURE;
+		const h: FieldHints = {};
+		for (const field of ['artist', 'date', 'venue', 'city'] as const) {
+			if (!scan[field]) h[field] = "Couldn't find this on the ticket";
+			// confidence only covers artist, venue and date
+			else if (unsure && field !== 'city') h[field] = 'Not sure about this one, double check it';
+		}
+		hints = h;
+		scanNote = scan.notes;
+	}
+
+	async function readTicket() {
+		if (!photo) return;
+		step = 'reading';
+		errorMsg = '';
+
+		request?.abort();
+		const thisRequest = new AbortController();
+		request = thisRequest;
+		// Gemini usually answers in a few seconds, if it's taking a minute something's stuck
+		const timer = setTimeout(() => thisRequest.abort('timeout'), 60_000);
+
+		try {
+			const file = await shrink(photo);
+			scannedFile = file;
+			if (file.size > MAX_BYTES) {
+				throw new Error('That file is too big, try a screenshot or a smaller photo');
 			}
-		}
 
-		const form = new FormData();
-		form.append('file', upload, file.name);
+			const form = new FormData();
+			form.append('file', file);
+			const res = await fetch('/api/scan', {
+				method: 'POST',
+				body: form,
+				signal: thisRequest.signal
+			});
+			if (!res.ok) {
+				const { message } = await res.json().catch(() => ({ message: '' }));
+				throw new Error(message || "Couldn't read that ticket, try again");
+			}
 
-		scanning = true;
-		try {
-			scan = await getJson('/api/scan', { method: 'POST', body: form });
+			const result: ConcertScan = await res.json();
+			if (thisRequest !== request) return; // they retook the photo while we were waiting
+
+			if (result.is_concert) {
+				fillForm(result);
+			} else {
+				// couldn't find a concert on it, so let them type it in instead
+				details = { artist: '', date: '', venue: '', city: '' };
+				hints = {};
+				scanNote = "We couldn't read any concert details off that, so fill them in yourself.";
+			}
+			step = 'check';
 		} catch (err) {
-			errorMsg = err instanceof Error ? err.message : String(err);
+			// cancelled because they hit Retake, nothing to show
+			if (thisRequest.signal.aborted && thisRequest.signal.reason !== 'timeout') return;
+			errorMsg = thisRequest.signal.aborted
+				? 'That took too long. The scanner might be busy, try again in a minute'
+				: err instanceof Error
+					? err.message
+					: "Couldn't read that ticket, try again";
+			step = 'failed';
 		} finally {
-			scanning = false;
-		}
-
-		if (scan?.is_concert && scan.artist) await lookUp(scan);
-	}
-
-	// ask setlist.fm for shows that line up with what we scanned
-	async function lookUp(s: ConcertScan) {
-		const params = Object.entries({ artist: s.artist, venue: s.venue, city: s.city, date: s.date })
-			.filter(([, v]) => v)
-			.map(([k, v]) => `${k}=${encodeURIComponent(v!)}`)
-			.join('&');
-
-		lookingUp = true;
-		try {
-			found = await getJson(`/api/setlist?${params}`);
-			picked = found?.status === 'matched' ? found.match : null;
-		} catch (err) {
-			errorMsg = err instanceof Error ? err.message : String(err);
-		} finally {
-			lookingUp = false;
-		}
-	}
-
-	// the user tapped one of the options, so load its full setlist
-	async function pick(c: Candidate) {
-		loadingId = c.setlist_id;
-		try {
-			picked = await getJson(`/api/setlist?id=${encodeURIComponent(c.setlist_id)}`);
-		} catch (err) {
-			errorMsg = err instanceof Error ? err.message : String(err);
-		} finally {
-			loadingId = null;
+			clearTimeout(timer);
 		}
 	}
 
-	// the best match plus the other options, all in one list to pick from
-	let options = $derived<Candidate[]>(
-		found ? [...(found.match ? [found.match] : []), ...found.alternatives] : []
-	);
+	function findShow(confirmed: ShowDetails) {
+		details = confirmed;
+		step = 'pick';
+	}
+
+	// if this throws, the pick-show screen shows the error
+	async function save(choice: ShowChoice) {
+		// pdfs (and heic photos the browser couldn't convert) can't go in R2, so those save without a photo
+		const key =
+			scannedFile && canUploadTicket(scannedFile) ? await uploadTicket(scannedFile) : null;
+		await saveConcert(choice, key);
+		// TODO: go to the new concert's page once that's built, the list for now
+		await goto(resolve('/concerts'));
+	}
+
+	function retake() {
+		request?.abort();
+		request = null;
+		if (previewUrl) URL.revokeObjectURL(previewUrl);
+		photo = null;
+		previewUrl = null;
+		scannedFile = null;
+		step = 'camera';
+		if (fileInput) fileInput.value = '';
+	}
 </script>
 
-<main>
-	<h1>Scan a ticket</h1>
-	<p>Take a photo of a ticket or wristband, or pick a screenshot or PDF.</p>
+{#if step === 'pick'}
+	<main class="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-2 pb-6">
+		<AppHeader title="Find your show" onback={() => (step = 'check')} />
+		<ConfirmShow {details} onchoose={save} onedit={() => (step = 'check')} />
+	</main>
+{:else if step === 'check'}
+	<main class="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-2 pb-6">
+		<AppHeader title="Does this look right?" onback={retake} />
 
-	<!-- capture="environment" opens the back camera straight away on phones -->
-	<label class="pick">
-		{scanning ? 'Scanning…' : 'Choose photo'}
-		<input
-			type="file"
-			accept="image/*,application/pdf"
-			capture="environment"
-			onchange={onPick}
-			disabled={scanning || lookingUp}
-		/>
-	</label>
+		<!-- small copy of the ticket so they can compare it with the form -->
+		<div class="mt-2 flex items-center gap-4">
+			<div
+				class="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black"
+			>
+				{#if previewUrl}
+					<img src={previewUrl} alt="Your ticket" class="h-full w-full object-cover" />
+				{:else}
+					<span class="text-xs text-white/70">PDF</span>
+				{/if}
+			</div>
+			<p class="text-sm text-muted-foreground">
+				{scanNote ?? "Here's what we read off your ticket. Fix anything that's wrong."}
+			</p>
+		</div>
 
-	{#if preview}
-		<img src={preview} alt="The ticket you picked" />
-	{/if}
+		<div class="mt-6">
+			<ShowDetailsForm
+				bind:details
+				{hints}
+				submitLabel="Looks good, find my show"
+				onsubmit={findShow}
+			>
+				{#snippet extra()}
+					<Button variant="outline" size="lg" class="w-full rounded-full" onclick={retake}>
+						<RotateCcw class="size-4" />
+						Retake photo
+					</Button>
+				{/snippet}
+			</ShowDetailsForm>
+		</div>
+	</main>
+{:else}
+	<main class="mx-auto flex h-dvh max-w-md flex-col px-4 pt-2 pb-6">
+		<AppHeader title="Scan your ticket" backHref={resolve('/concerts')} />
 
-	{#if errorMsg}
-		<p class="error">{errorMsg}</p>
-	{/if}
+		<div class="relative mt-2 min-h-0 flex-1">
+			{#if photo}
+				<!-- the picture we took, frozen while we read it -->
+				<div
+					class="flex h-full w-full items-center justify-center overflow-hidden rounded-3xl bg-black"
+				>
+					{#if previewUrl}
+						<img src={previewUrl} alt="Your ticket" class="h-full w-full object-contain" />
+					{:else}
+						<p class="text-white/70">PDF</p>
+					{/if}
+				</div>
 
-	{#if scan}
-		{#if !scan.is_concert}
-			<p>That doesn't look like a concert ticket.</p>
-		{:else if !scan.artist}
-			<p>Couldn't read an artist off that one.</p>
-		{/if}
-
-		{#if lookingUp}
-			<p>Looking it up on setlist.fm…</p>
-		{/if}
-
-		{#if found}
-			{#if found.status === 'matched'}
-				<h2>Found it</h2>
-			{:else if found.status === 'ambiguous'}
-				<h2>Which show was it?</h2>
-			{:else if found.status === 'upcoming'}
-				<p>This show hasn't happened yet, so there's no setlist. Try again after the date.</p>
+				{#if step === 'reading'}
+					<div
+						class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl bg-black/60 text-white"
+					>
+						<LoaderCircle class="size-10 animate-spin text-primary" />
+						<p class="font-medium">Reading your ticket…</p>
+					</div>
+				{:else if step === 'failed'}
+					<div
+						class="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-3xl bg-black/75 p-6 text-center text-white"
+					>
+						<p class="font-semibold">Couldn't read your ticket</p>
+						<p class="text-sm text-white/70">{errorMsg}</p>
+					</div>
+				{/if}
 			{:else}
-				<p>Couldn't find this show on setlist.fm.</p>
+				<Camera bind:status={cameraStatus} oncapture={usePhoto} />
+
+				{#if cameraStatus === 'live'}
+					<!-- dashed box to line the ticket up in. just a guide, we use the whole photo -->
+					<div
+						class="pointer-events-none absolute inset-x-6 top-1/2 aspect-[16/9] -translate-y-1/2 rounded-2xl border-2 border-dashed border-white/70"
+					></div>
+					<p
+						class="pointer-events-none absolute inset-x-0 top-6 text-center text-sm font-medium text-white drop-shadow"
+					>
+						Fit the ticket inside the box
+					</p>
+				{/if}
+			{/if}
+		</div>
+
+		<div class="mt-4 flex flex-col gap-3">
+			{#if step === 'failed'}
+				<!-- same photo again, usually works if Gemini was just busy -->
+				<Button size="lg" class="w-full rounded-full" onclick={readTicket}>Try again</Button>
+				<Button variant="outline" size="lg" class="w-full rounded-full" onclick={retake}>
+					<RotateCcw class="size-4" />
+					Retake photo
+				</Button>
+				<a
+					href={resolve('/search')}
+					class="py-2 text-center text-sm text-muted-foreground hover:text-foreground"
+				>
+					Enter it manually
+				</a>
+			{:else if photo}
+				<Button variant="outline" size="lg" class="w-full rounded-full" onclick={retake}>
+					<RotateCcw class="size-4" />
+					Retake
+				</Button>
+			{:else}
+				<!-- for screenshots of mobile tickets, email pdfs, or if the camera won't work -->
+				<Button
+					variant={cameraStatus === 'live' ? 'outline' : 'default'}
+					size="lg"
+					class="w-full rounded-full"
+					onclick={() => fileInput?.click()}
+				>
+					<ImageUp class="size-4" />
+					Upload a photo or screenshot instead
+				</Button>
 			{/if}
 
-			{#if options.length > 0}
-				<ul class="options">
-					{#each options as c (c.setlist_id)}
-						<li>
-							<button
-								class:selected={picked?.setlist_id === c.setlist_id}
-								onclick={() => pick(c)}
-								disabled={loadingId !== null}
-							>
-								<strong>{c.artist}</strong>
-								<span>{c.venue}, {c.city} · {c.date}</span>
-								<small>{c.song_count ? `${c.song_count} songs` : 'no songs added yet'}</small>
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-		{/if}
+			<a
+				href={resolve('/concerts')}
+				class="py-2 text-center text-sm text-muted-foreground hover:text-foreground"
+			>
+				Cancel
+			</a>
+		</div>
+	</main>
+{/if}
 
-		{#if picked}
-			<h2>Setlist</h2>
-			{#if !picked.has_setlist}
-				<p>Nobody has added the songs for this show yet.</p>
-			{/if}
-			{#each picked.sets as set, i (i)}
-				<h3>{set.name}</h3>
-				<ol>
-					{#each set.songs as song, j (j)}
-						<li>
-							{song.name}
-							{#if song.cover_of}<small>({song.cover_of} cover)</small>{/if}
-							{#if song.tape}<small>(tape)</small>{/if}
-						</li>
-					{/each}
-				</ol>
-			{/each}
-			{#if picked.url}
-				<!-- external link, so the svelte link rule doesn't apply -->
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-				<p><a href={picked.url} target="_blank" rel="noreferrer">See it on setlist.fm</a></p>
-			{/if}
-		{/if}
-
-		<details>
-			<summary>Raw scan result</summary>
-			<pre>{JSON.stringify(scan, null, 2)}</pre>
-		</details>
-	{/if}
-</main>
-
-<style>
-	main {
-		max-width: 40rem;
-		margin: 0 auto;
-		padding: 1rem;
-		font-family: system-ui, sans-serif;
-	}
-	.pick {
-		display: inline-block;
-		padding: 0.75rem 1.25rem;
-		border-radius: 0.5rem;
-		background: #222;
-		color: white;
-		cursor: pointer;
-	}
-	.pick input {
-		display: none;
-	}
-	img {
-		display: block;
-		max-width: 100%;
-		max-height: 50vh;
-		margin: 1rem 0;
-		border-radius: 0.5rem;
-	}
-	.options {
-		list-style: none;
-		padding: 0;
-	}
-	.options button {
-		display: flex;
-		flex-direction: column;
-		gap: 0.15rem;
-		width: 100%;
-		margin-bottom: 0.5rem;
-		padding: 0.75rem;
-		text-align: left;
-		border: 1px solid #ccc;
-		border-radius: 0.5rem;
-		background: white;
-		cursor: pointer;
-	}
-	.options button.selected {
-		border-color: #222;
-		background: #f4f4f4;
-	}
-	pre {
-		background: #f4f4f4;
-		padding: 1rem;
-		border-radius: 0.5rem;
-		overflow-x: auto;
-		font-size: 0.85rem;
-	}
-	small {
-		color: #666;
-	}
-	.error {
-		color: #b00020;
-	}
-</style>
+<input
+	bind:this={fileInput}
+	type="file"
+	accept="image/*,application/pdf"
+	class="hidden"
+	onchange={onUpload}
+/>
