@@ -31,7 +31,7 @@
 
 	async function logOut() {
 		await authClient.signOut();
-		goto(resolve('/login'));
+		goto(resolve('/'));
 	}
 </script>
 

@@ -5,7 +5,7 @@ import { building } from "$app/env";
 import { json, redirect } from '@sveltejs/kit';
 
 // see comments below on protecting multiple endpoints. Add all public endpoints here
-const PUBLIC_ROUTES = new Set(['/', '/login', '/signup']);
+const PUBLIC_ROUTES = new Set(['/', '/signup']);
 /* We will exclude Better Auth's own API routes from the auth guard. However, we can't add it to 
 PUBLIC_ROUTES above because we're guarding on route ID, which is safer. We'll use the unsafe method
 of checking on name only for the API routes. See auth check below. */
@@ -34,7 +34,7 @@ export async function handle({ event, resolve }) {
         if (event.url.pathname.startsWith('/api/')) {
             return json({ message: 'Not logged in' }, { status: 401 });
         }
-        redirect(303, '/login');
+        redirect(303, '/');
     }
 
     return svelteKitHandler({ event, resolve, auth, building });

@@ -2,24 +2,20 @@
 	import Button from '#lib/components/ui/button/button.svelte';
 	import SplashCarousel from '#lib/components/SplashCarousel.svelte';
 	import ChevronsDown from '@lucide/svelte/icons/chevrons-down';
+	import LoginForm from '#lib/components/login-form.svelte';
 </script>
 
 <div class="fixed inset-0 bg-black bg-[url(/concert-bg.jpg)] bg-cover bg-center"></div>
 
-<!-- Screen 1 -->
-<section class="relative min-h-dvh">
+<section class="relative flex flex-col min-h-dvh pb-32">
 	<div class="relative flex flex-col justify-center bg-background/75 p-5 text-center">
 		<h1 class="text-6xl font-bold">Concert Journal</h1>
 		<p class="mt-4 text-2xl">Your ticket to great memories</p>
 	</div>
 
-	<Button
-		href="/login"
-		size="lg"
-		class="w-1/4 absolute inset-0 m-auto"	
-	>
-		Login
-	</Button>
+<div class="relative m-auto w-full max-w-sm opacity-90">
+<LoginForm />
+</div>
 
 	<div class="absolute inset-x-0 bottom-4 flex justify-center animate-bounce">
 		<a href="#carousel" class="flex flex-col items-center">
