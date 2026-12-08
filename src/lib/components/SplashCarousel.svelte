@@ -4,6 +4,7 @@
 </script>
 
 <div class="mx-auto max-w-xl">
+    <!-- autoplay code stolen from https://reui.io/components/carousel/c-carousel-5 -->
 	<Carousel.Root plugins={[Autoplay({delay: 2500, stopOnInteraction: false})]} opts={{loop: true}}>
 		<Carousel.Content>
 			<Carousel.Item>
