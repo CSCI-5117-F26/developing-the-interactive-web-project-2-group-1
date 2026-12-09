@@ -42,7 +42,7 @@
 				<Field>
 					<Button type="submit" class="w-full">Login</Button>
 					<FieldDescription class="text-center">
-						Don't have an account? <a href="##">Sign up</a>
+						Don't have an account? <a href="#final">Sign up</a>
 					</FieldDescription>
 				</Field>
 			</FieldGroup>

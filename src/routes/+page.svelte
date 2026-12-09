@@ -1,8 +1,8 @@
 <script>
-	import Button from '#lib/components/ui/button/button.svelte';
 	import SplashCarousel from '#lib/components/SplashCarousel.svelte';
 	import ChevronsDown from '@lucide/svelte/icons/chevrons-down';
 	import LoginForm from '#lib/components/login-form.svelte';
+	import SignupForm from '#lib/components/signup-form.svelte';
 </script>
 
 <div class="fixed inset-0 bg-black bg-[url(/concert-bg.jpg)] bg-cover bg-center"></div>
@@ -45,12 +45,8 @@
 	<div class="w-full max-w-xl text-center mb-16 px-4">
 		<p>Membership is free. What are you waiting for? Sign Up!</p>
 	</div>
-	<div class="w-full text-center">
-			<Button
-		href="/signup"
-		size="lg"
-		>Sign Up
-	</Button>
-	</div>
+<div class="w-2/3 max-w-sm opacity-90">
+<SignupForm />
+</div>
 
 </section>
