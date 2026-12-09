@@ -1,5 +1,4 @@
 <script>
-	import Button from '#lib/components/ui/button/button.svelte';
 	import SplashCarousel from '#lib/components/SplashCarousel.svelte';
 	import ChevronsDown from '@lucide/svelte/icons/chevrons-down';
 	import LoginForm from '#lib/components/login-form.svelte';
