@@ -42,6 +42,7 @@
 <main class="relative mx-auto max-w-md px-5 pt-12 pb-28">
 	<header class="mb-6 flex items-center justify-between">
 		<h1 class="font-display text-5xl">Concerts</h1>
+		<a href={resolve('/discover')} title="Discover concerts"> Discover Page</a>
 		<button
 			onclick={logOut}
 			aria-label="Log out"

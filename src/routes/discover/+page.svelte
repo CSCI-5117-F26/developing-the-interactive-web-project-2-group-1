@@ -1,0 +1,105 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { Plus, Ticket, User } from '@lucide/svelte';
+	import { authClient } from '#lib/auth-client.ts';
+
+	let { data } = $props();
+
+	const FILTERS = [
+		{ value: 'all', label: 'All upcoming' },
+		{ value: 'today', label: 'Today' },
+		{ value: 'tomorrow', label: 'Tomorrow' },
+		{ value: 'weekend', label: 'This weekend' },
+		{ value: 'week', label: 'Next 7 days' },
+		{ value: 'month', label: 'This month' }
+	];
+
+	let filter = $state('all');
+
+	function day(days = 0) {
+		const d = new Date();
+		d.setDate(d.getDate() + days);
+		const m = String(d.getMonth() + 1).padStart(2, '0');
+		const dd = String(d.getDate()).padStart(2, '0');
+		return `${d.getFullYear()}-${m}-${dd}`;
+	}
+	function range(filter) {
+		const d = new Date().getDay();
+		const toSunday = d === 0 ? 0 : 7 - d;
+		const daysLeft =
+			new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() -
+			new Date().getDate();
+		if (filter === 'today') return [day(0), day(0)];
+		if (filter === 'tomorrow') return [day(1), day(1)];
+		if (filter === 'weekend') return [day(Math.max(0, toSunday - 2)), day(toSunday)];
+		if (filter === 'week') return [day(0), day(6)];
+		if (filter === 'month') return [day(0), day(daysLeft)];
+
+		return null;
+	}
+
+	let shown = $derived.by(() => {
+		const r = range(filter);
+		if (!r) return data.events;
+		return data.events.filter((e) => e.isoDate && e.isoDate >= r[0] && e.isoDate <= r[1]);
+	});
+	async function logOut() {
+		await authClient.signOut();
+		goto(resolve('/'));
+	}
+</script>
+
+<div
+	class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-primary/30 to-transparent"
+></div>
+<main class="relative mx-auto max-w-md px-5 pt-12 pb-28">
+	<header class="mb-6 flex items-center justify-between">
+		<h1 class="font-display text-5xl">Discover</h1>
+		<a href={resolve('/discover')} title="Discover concerts"> Discover Page</a>
+		<button
+			onclick={logOut}
+			aria-label="Log out"
+			title="Log out"
+			class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground"
+		>
+			<User class="size-5" />
+		</button>
+	</header>
+
+	<form method="GET">
+		<input name="city" value={data.city} placeholder="City, e.g. Minneapolis" required />
+		<button>Search</button>
+	</form>
+
+	{#if data.events.length > 0}
+		{#each FILTERS as f (f.value)}
+			<button onclick={() => (filter = f.value)} disabled={filter === f.value}>{f.label}</button>
+		{/each}
+	{/if}
+
+	{#if data.error}
+		<p>{data.error}</p>
+	{:else if data.city && data.events.length === 0}
+		<p>No upcoming concerts found in {data.city}.</p>
+	{:else if data.city && shown.length === 0}
+		<p>Nothing for this filter.</p>
+	{:else}
+		<div class="flex flex-col gap-3">
+			<ul>
+				{#each shown as event, i (i)}
+					<article class="flex gap-4 rounded-2xl bg-card p-3">
+						<p>{event.when}</p>
+						<p>{event.title}</p>
+						{#if event.venue}<p>{event.venue}</p>{/if}
+						{#if event.ticketLink}<a href={event.ticketLink}>
+								{event.ticketSource ?? 'Tickets'}
+							</a>{/if}
+						{#if event.link}
+							<a href={event.link}>Details</a>{/if}
+					</article>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+</main>
