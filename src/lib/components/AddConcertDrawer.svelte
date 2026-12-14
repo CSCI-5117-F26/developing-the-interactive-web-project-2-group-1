@@ -14,6 +14,7 @@
 
 	function searchForShow() {
 		open = false;
+		goto(resolve('/search'));
 	}
 </script>
 
