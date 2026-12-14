@@ -27,7 +27,6 @@
 		if (set.encore === 1) return 'ENCORE';
 		return '';
 	}
-	let copied = $state(false);
 	let showAllSongs = $state(false);
 
 	let fileInput = $state<HTMLInputElement>();
@@ -56,30 +55,6 @@
 		uploading = false;
 		fileInput.value = '';
 		await invalidateAll();
-	}
-
-	async function share() {
-		const text =
-			concert.artist +
-			' at ' +
-			concert.venue +
-			', ' +
-			concert.city +
-			' (' +
-			formatConcertDate(concert.date) +
-			')';
-
-		if (navigator.share) {
-			try {
-				await navigator.share({ text: text });
-			} catch {
-				return;
-			}
-		} else {
-			await navigator.clipboard.writeText(text);
-			copied = true;
-			setTimeout(() => (copied = false), 2000);
-		}
 	}
 
 	function timesSeenText(count: number) {
@@ -143,8 +118,13 @@
 			>
 				Listen
 			</Button>
-			<Button onclick={share} variant="outline" size="lg" class="h-11 flex-1">
-				{copied ? 'Copied!' : 'Share'}
+			<Button
+				href={resolve('/concerts/[id]/share', { id: concert.id })}
+				variant="outline"
+				size="lg"
+				class="h-11 flex-1"
+			>
+				Share
 			</Button>
 		</div>
 
