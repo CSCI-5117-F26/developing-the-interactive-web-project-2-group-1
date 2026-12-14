@@ -89,7 +89,7 @@
 			<Input
 				id="venue-{id}"
 				bind:value={details.venue}
-				placeholder="e.g. First Avenue"
+				placeholder="e.g. Madison Square Garden"
 				autocomplete="off"
 				class={hints.venue ? 'border-amber-400' : ''}
 			/>
