@@ -95,10 +95,10 @@
 	}
 </script>
 
-<div class="mx-auto max-w-md">
-	<div class="relative h-72">
+<div>
+	<div class={['relative h-72', concert.photoUrls.length > 0 && 'md:h-96']}>
 		{#if concert.photoUrls.length > 0}
-			<img src={concert.photoUrls[0]} alt="" class="h-full w-full object-cover" />
+			<img src={concert.photoUrls[0]} alt="" class="absolute inset-0 h-full w-full object-cover" />
 			<div
 				class="absolute inset-0 bg-linear-to-b from-black/40 via-transparent to-background"
 			></div>
@@ -106,19 +106,20 @@
 			<div class="absolute inset-0 bg-linear-to-b from-primary/30 to-background"></div>
 		{/if}
 
-		<a
-			href={resolve('/concerts')}
-			aria-label="Back to concerts"
-			class="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full bg-black/40"
-		>
-			<ChevronLeft class="size-6" />
-		</a>
-		<button class="absolute top-4 right-4 rounded-full bg-black/40 px-4 py-2 text-sm font-semibold">
-			Edit
-		</button>
+		<!-- the photo fills the whole screen, but the buttons stay lined up with the text below -->
+		<div class="relative mx-auto flex max-w-md items-center justify-between p-4">
+			<a
+				href={resolve('/concerts')}
+				aria-label="Back to concerts"
+				class="flex size-10 items-center justify-center rounded-full bg-black/40"
+			>
+				<ChevronLeft class="size-6" />
+			</a>
+			<button class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold">Edit</button>
+		</div>
 	</div>
 
-	<main class="relative -mt-16 px-5 pb-28">
+	<main class="relative mx-auto -mt-16 max-w-md px-5 pb-28">
 		<p class="text-sm font-semibold text-primary">{formatConcertDate(concert.date)}</p>
 		<h1 class="mt-1 font-display text-5xl">{concert.artist}</h1>
 		<p class="mt-2 flex items-center gap-1 text-muted-foreground">
