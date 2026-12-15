@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ChevronLeft } from '@lucide/svelte';
+	import { ChevronLeft, Download } from '@lucide/svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { loadArt, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
 
@@ -8,6 +9,8 @@
 	let canvas = $state<HTMLCanvasElement>();
 	let fontsReady = $state(false);
 	let art = $state.raw<StoryArt>();
+	let drawn = $state(false);
+	let saveError = $state('');
 
 	$effect(() => {
 		// if a font doesn't load, still draw with whatever the browser has
@@ -21,8 +24,29 @@
 	$effect(() => {
 		if (canvas && fontsReady && art) {
 			drawStory(canvas, data.concert, art);
+			drawn = true;
 		}
 	});
+
+	async function save() {
+		if (!canvas) return;
+		saveError = '';
+
+		const blob = await new Promise<Blob | null>((done) => canvas!.toBlob(done, 'image/png'));
+		if (!blob) {
+			saveError = "Couldn't save the image, try again";
+			return;
+		}
+
+		// file names can't have these characters, and bands like AC/DC do
+		const artist = data.concert.artist.replace(/[\\/:*?"<>|]/g, '-');
+		const link = document.createElement('a');
+		link.href = URL.createObjectURL(blob);
+		link.download = artist + ' ' + data.concert.date + '.png';
+		link.click();
+		// Safari needs a bit of time to start the download before the link goes away
+		setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+	}
 </script>
 
 <svelte:head><title>Share {data.concert.artist}</title></svelte:head>
@@ -41,7 +65,15 @@
 			<ChevronLeft class="size-6" />
 		</a>
 		<h1 class="text-2xl font-bold">Share your night</h1>
+		<Button onclick={save} disabled={!drawn} size="lg" class="ml-auto h-10 px-4">
+			<Download />
+			Save
+		</Button>
 	</div>
+
+	{#if saveError}
+		<p class="mb-3 text-sm text-destructive">{saveError}</p>
+	{/if}
 
 	<canvas
 		bind:this={canvas}
