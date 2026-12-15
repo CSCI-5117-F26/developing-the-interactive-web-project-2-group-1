@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { ChevronLeft } from '@lucide/svelte';
-	import { drawStory, loadBackground, loadStoryFonts } from '#lib/story/draw.ts';
+	import { loadArt, type StoryArt } from '#lib/story/art.ts';
+	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
 
 	let { data } = $props();
 	let canvas = $state<HTMLCanvasElement>();
 	let fontsReady = $state(false);
-	// undefined while it's loading, null if it couldn't load
-	let background = $state.raw<HTMLImageElement | null>();
+	let art = $state.raw<StoryArt>();
 
 	$effect(() => {
 		// if a font doesn't load, still draw with whatever the browser has
@@ -15,12 +15,12 @@
 	});
 
 	$effect(() => {
-		loadBackground().then((image) => (background = image));
+		loadArt().then((images) => (art = images));
 	});
 
 	$effect(() => {
-		if (canvas && fontsReady && background !== undefined) {
-			drawStory(canvas, data.concert, background);
+		if (canvas && fontsReady && art) {
+			drawStory(canvas, data.concert, art);
 		}
 	});
 </script>

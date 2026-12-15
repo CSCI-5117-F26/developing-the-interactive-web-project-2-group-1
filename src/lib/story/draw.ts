@@ -1,8 +1,10 @@
-// draws the share image for a concert. it's the size of an Instagram story
+// draws the share image for a concert. it's always 1080 x 1920, the size of an Instagram story.
+// all the art is images, only the text is drawn here
 import '@fontsource/ibm-plex-mono/600.css';
 import '@fontsource/ibm-plex-mono/700.css';
 import '@fontsource/permanent-marker/400.css';
 import { formatConcertDate } from '#lib/dates.ts';
+import type { StoryArt } from '#lib/story/art.ts';
 import { Typesetter, type Font } from '#lib/story/text.ts';
 import type { StoryConcert, StorySet } from '#lib/story/types.ts';
 
@@ -10,11 +12,21 @@ const WIDTH = 1080;
 const HEIGHT = 1920;
 const LEFT = 96;
 const RIGHT = WIDTH - 96;
-// Instagram puts its own buttons over the top 250px or so, and the reply box over the
-// bottom 320px, so everything stays between these
-const TOP = 270;
-const BOTTOM = 1600;
-const COLUMN_GAP = 48;
+
+// where the text goes. these match the art, so if the papers move these have to move too.
+// Instagram covers about the top 250px and bottom 320px, so it all stays between those
+const KICKER_Y = 286;
+const NAME_TOP = 306;
+const NAME_BOTTOM = 456;
+const PLACE_Y = 526;
+const LIST_TITLE_Y = 672;
+// the first song sits on the first notebook line, and the lines are 44px apart
+const FIRST_SONG_Y = 726;
+const LINE = 44;
+const LINES = 20;
+const COLUMN_GAP = 40;
+// the "I was there!" ring
+const RING = { left: 750, top: 1360, bottom: 1520 };
 
 const INK = '#33281f';
 const ACCENT = '#a5371f';
@@ -38,23 +50,7 @@ export async function loadStoryFonts(concert: StoryConcert) {
 	);
 }
 
-// gives back null if the image is missing, so the text can still be drawn without it
-export async function loadBackground() {
-	const image = new Image();
-	image.src = '/story/scrapbook/background-warm.jpg';
-	try {
-		await image.decode();
-		return image;
-	} catch {
-		return null;
-	}
-}
-
-export function drawStory(
-	canvas: HTMLCanvasElement,
-	concert: StoryConcert,
-	background: HTMLImageElement | null
-) {
+export function drawStory(canvas: HTMLCanvasElement, concert: StoryConcert, art: StoryArt) {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 	const ctx = canvas.getContext('2d')!;
@@ -62,134 +58,144 @@ export function drawStory(
 
 	ctx.fillStyle = CARDBOARD;
 	ctx.fillRect(0, 0, WIDTH, HEIGHT);
-	if (background) ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
-
-	type.draw('Field notes  /  Live archive', LEFT, TOP + 16, KICKER, 22, ACCENT);
-	let y = drawArtist(ctx, type, concert.artist, TOP + 44);
-
-	// venue on the left, date on the right
-	y += 62;
-	const date = formatConcertDate(concert.date);
-	const dateWidth = type.draw(date, RIGHT, y, MONO, 26, INK, { align: 'right' });
-	const room = RIGHT - LEFT - dateWidth - 40;
-	for (const line of type.wrap(concert.venue + ' / ' + concert.city, MONO, 26, room)) {
-		type.draw(line, LEFT, y, MONO, 26, INK);
-		y += 34;
+	for (const image of [art.background, art.titlePaper, art.setlistPaper, art.tape, art.underline]) {
+		if (image) ctx.drawImage(image, 0, 0, WIDTH, HEIGHT);
 	}
 
-	drawSetlist(type, concert.sets, y + 40);
+	type.draw('Field notes  /  Live archive', LEFT, KICKER_Y, KICKER, 22, ACCENT);
+	drawArtist(ctx, type, concert.artist);
+	drawPlaceAndDate(type, concert);
+	drawSetlist(type, concert.sets);
+
+	// the ring only goes on if no songs are in the way
+	const covered = type.boxes.some(
+		(box) => box.r > RING.left && box.b > RING.top && box.t < RING.bottom
+	);
+	if (art.iWasThere && !covered) ctx.drawImage(art.iWasThere, 0, 0, WIDTH, HEIGHT);
 }
 
-// the artist's name in slanted marker with two pen lines under it. returns where it ends
-function drawArtist(ctx: CanvasRenderingContext2D, type: Typesetter, name: string, top: number) {
+// the artist's name in slanted marker, sitting right above the underline
+function drawArtist(ctx: CanvasRenderingContext2D, type: Typesetter, name: string) {
 	// the marker font only has Latin letters, so names in Japanese, Cyrillic etc. use a heavy font
 	const font = /[^ -\u024f\u2000-\u206f]/.test(name) ? HEAVY : MARKER;
 	// long names go onto 2 or 3 lines and get smaller instead of running off the side.
 	// the 14 is room for the slant
-	const { lines, size } = type.fit(name, font, RIGHT - LEFT - 14, 150);
+	const { lines, size: widest } = type.fit(name, font, RIGHT - LEFT - 14, 170);
 
-	let y = top;
-	let below = 0;
+	// how far down each line is from the top of the name. never lets one line's tails touch the
+	// accents on the next one
+	const measure = (size: number) => {
+		let y = 0;
+		let below = 0;
+		const ys = lines.map((line, i) => {
+			const ink = type.ink(line, font, size);
+			y += i === 0 ? ink.up : Math.max(size * font.leading!, below + ink.up + size * 0.06);
+			below = ink.down;
+			return y;
+		});
+		return { ys, height: y + below };
+	};
+
+	// shrink it if it's too tall for the space above the underline
+	const size = Math.min(1, (NAME_BOTTOM - NAME_TOP) / measure(widest).height) * widest;
+	const { ys, height } = measure(size);
 	lines.forEach((line, i) => {
-		const ink = type.ink(line, font, size);
-		// never let one line's tails touch the accents on the next one
-		y += i === 0 ? ink.up : Math.max(size * font.leading!, below + ink.up + size * 0.06);
-		below = ink.down;
-
+		const y = NAME_BOTTOM - height + ys[i];
 		ctx.save();
 		ctx.transform(1, 0, -0.07, 1, y * 0.07, 0);
 		type.draw(line, LEFT, y, font, size, INK);
 		ctx.restore();
 	});
+}
 
-	const width = type.width(lines[lines.length - 1], font, size);
-	y += below;
-	ctx.strokeStyle = ACCENT;
-	ctx.lineWidth = 5;
-	ctx.lineCap = 'round';
-	for (const [down, from, to] of [
-		[12, 0.02, 0.9],
-		[21, 0.04, 0.8]
-	]) {
-		ctx.beginPath();
-		ctx.moveTo(LEFT + width * from, y + down + 3);
-		ctx.quadraticCurveTo(LEFT + width * 0.45, y + down - 5, LEFT + width * to, y + down + 1);
-		ctx.stroke();
-	}
-	return y + 24;
+// venue on the left, date on the right
+function drawPlaceAndDate(type: Typesetter, concert: StoryConcert) {
+	const date = formatConcertDate(concert.date);
+	const dateWidth = type.draw(date, RIGHT, PLACE_Y, MONO, 26, INK, { align: 'right' });
+	const room = RIGHT - LEFT - dateWidth - 40;
+
+	// there's only space for two lines on the paper
+	const place = concert.venue + ' / ' + concert.city;
+	let size = 26;
+	while (size > 14 && type.wrap(place, MONO, size, room).length > 2) size--;
+	type.wrap(place, MONO, size, room).forEach((line, i) => {
+		type.draw(line, LEFT, PLACE_Y + i * 32, MONO, size, INK);
+	});
 }
 
 // one thing in the setlist: a set's label, or a song that can wrap onto more lines
-type Row = { label: string; number: number; lines: string[]; height: number; gap: number };
+type Row = { label: string; number: number; lines: string[] };
 
 type Layout = {
 	columns: Row[][];
 	size: number;
+	line: number; // px between lines
 	columnWidth: number;
 	numberWidth: number;
 	hidden: number; // songs that didn't fit at all
 };
 
-function drawSetlist(type: Typesetter, sets: StorySet[], top: number) {
+function drawSetlist(type: Typesetter, sets: StorySet[]) {
+	type.draw('The setlist', LEFT, LIST_TITLE_Y, MARKER, 36, ACCENT);
 	if (sets.length === 0) {
-		type.draw('No setlist saved for this show', LEFT, top + 34, INTER, 34, INK);
+		type.draw('No setlist saved for this show', LEFT, FIRST_SONG_Y, INTER, 32, INK);
 		return;
 	}
 
-	// biggest text in one column first, then two columns, getting smaller until it all fits
-	const tries: [number, number][] = [];
-	for (let size = 36; size >= 28; size -= 2) tries.push([1, size]);
-	for (let size = 32; size >= 20; size -= 2) tries.push([2, size]);
+	const total = sets.reduce((n, set) => n + set.songs.length, 0);
+	const count = total + (total === 1 ? ' song' : ' songs');
+	type.draw(count, RIGHT, LIST_TITLE_Y, MONO, 22, ACCENT, { align: 'right' });
 
-	let layout: Layout | null = null;
-	for (const [count, size] of tries) {
-		layout = layOut(type, sets, top, BOTTOM, count, size);
-		if (layout.hidden === 0) break;
-	}
-	// still too long at the smallest size, so leave a line at the bottom to say how many are missing
-	if (layout!.hidden > 0) {
-		layout = layOut(type, sets, top, BOTTOM - 20 * 1.35, 2, 20);
-	}
-	const { columns, size, columnWidth, numberWidth, hidden } = layout!;
-	const lineHeight = size * 1.35;
-
-	let y = top;
+	const { columns, size, line, columnWidth, numberWidth, hidden } = pickLayout(type, sets);
 	columns.forEach((column, c) => {
 		const x = LEFT + c * (columnWidth + COLUMN_GAP);
-		y = top;
-		column.forEach((row, r) => {
-			if (r > 0) y += row.gap;
+		let y = FIRST_SONG_Y;
+		for (const row of column) {
 			if (row.label) {
-				type.draw(row.label, x, y + size * 0.8, MARKER, size * 0.95, ACCENT);
+				type.draw(row.label, x, y, MARKER, size * 0.95, ACCENT);
 			} else {
 				// numbers line up on the right so 9 and 10 end in the same spot
-				type.draw(String(row.number), x + numberWidth - size * 0.6, y + size, INTER, size, ACCENT, {
+				type.draw(String(row.number), x + numberWidth - size * 0.6, y, INTER, size, ACCENT, {
 					align: 'right'
 				});
-				row.lines.forEach((line, l) => {
-					type.draw(line, x + numberWidth, y + size + l * lineHeight, INTER, size, INK);
-				});
 			}
-			y += row.height;
-		});
+			for (const text of row.lines) {
+				type.draw(text, x + numberWidth, y, INTER, size, INK);
+				y += line;
+			}
+			if (row.label) y += line;
+		}
+		if (hidden > 0 && c === columns.length - 1) {
+			type.draw('+ ' + hidden + ' more', x + numberWidth, y, INTER, size, ACCENT);
+		}
 	});
-
-	if (hidden > 0) {
-		const x = LEFT + (columns.length - 1) * (columnWidth + COLUMN_GAP);
-		type.draw('+ ' + hidden + ' more', x + numberWidth, y + size, INTER, size, ACCENT);
-	}
 }
 
-// works out where every row goes for one text size and number of columns
+// biggest text that fits: one column, then two, then two with the lines closer together
+function pickLayout(type: Typesetter, sets: StorySet[]): Layout {
+	for (const size of [34, 30]) {
+		const layout = layOut(type, sets, 1, size, LINE, LINES);
+		if (layout.hidden === 0) return layout;
+	}
+	for (const size of [32, 28, 24]) {
+		const layout = layOut(type, sets, 2, size, LINE, LINES);
+		if (layout.hidden === 0) return layout;
+	}
+	const small = layOut(type, sets, 2, 21, 29, 29);
+	if (small.hidden === 0) return small;
+	// still too long, so leave a line at the bottom to say how many are missing
+	return layOut(type, sets, 2, 21, 29, 28);
+}
+
+// works out which rows go in which column, with room for maxLines in each one
 function layOut(
 	type: Typesetter,
 	sets: StorySet[],
-	top: number,
-	bottom: number,
 	count: number,
-	size: number
+	size: number,
+	line: number,
+	maxLines: number
 ): Layout {
-	const lineHeight = size * 1.35;
 	const columnWidth = (RIGHT - LEFT - (count - 1) * COLUMN_GAP) / count;
 	const total = sets.reduce((n, set) => n + set.songs.length, 0);
 	const numberWidth = type.width(String(total), INTER, size) + size * 0.6;
@@ -197,12 +203,10 @@ function layOut(
 	const rows: Row[] = [];
 	let number = 1;
 	for (const set of sets) {
-		if (set.label) {
-			rows.push({ label: set.label, number: 0, lines: [], height: lineHeight, gap: size * 0.7 });
-		}
+		if (set.label) rows.push({ label: set.label, number: 0, lines: [] });
 		for (const song of set.songs) {
 			const lines = type.wrap(song, INTER, size, columnWidth - numberWidth);
-			rows.push({ label: '', number: number++, lines, height: lines.length * lineHeight, gap: 0 });
+			rows.push({ label: '', number: number++, lines });
 		}
 	}
 
@@ -210,20 +214,20 @@ function layOut(
 	let used = 0;
 	for (let i = 0; i < rows.length; i++) {
 		const row = rows[i];
-		let need = (used > 0 ? row.gap : 0) + row.height;
+		const tall = row.label ? 1 : row.lines.length;
 		// don't leave a label at the bottom of a column without its first song
-		if (row.label && rows[i + 1]) need += rows[i + 1].height;
+		const need = row.label ? 1 + rows[i + 1].lines.length : tall;
 
-		if (top + used + need > bottom) {
+		if (used + need > maxLines) {
 			if (columns.length === count) {
 				const placed = rows.slice(0, i).filter((r) => !r.label).length;
-				return { columns, size, columnWidth, numberWidth, hidden: total - placed };
+				return { columns, size, line, columnWidth, numberWidth, hidden: total - placed };
 			}
 			columns.push([]);
 			used = 0;
 		}
-		used += (used > 0 ? row.gap : 0) + row.height;
+		used += tall;
 		columns[columns.length - 1].push(row);
 	}
-	return { columns, size, columnWidth, numberWidth, hidden: 0 };
+	return { columns, size, line, columnWidth, numberWidth, hidden: 0 };
 }
