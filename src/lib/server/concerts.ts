@@ -47,3 +47,11 @@ export type ConcertDoc = {
 };
 
 export const concerts = db.collection<ConcertDoc>('concerts');
+
+/* server side deleteConcert: we'll want to make sure to delete the concert AND
+ * all associated media from db and R2. Returns true on success, and false if concert
+ * isn't found or doesn't belong to user */
+export async function deleteConcert(id: string, userId: string): Promise<boolean> {
+	/* under construction */
+	return true;
+}

@@ -1,11 +1,12 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, MapPin, Plus } from '@lucide/svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
+	import { deleteConcert } from '#lib/concerts.ts';
 
 	let { data } = $props();
 	let concert = $derived(data.concert);
@@ -31,6 +32,8 @@
 	let showAllSongs = $state(false);
 
 	let fileInput = $state<HTMLInputElement>();
+	let deleting = $state(false);
+	let deleteError = $state('');
 	let uploading = $state(false);
 	let uploadError = $state('');
 
@@ -92,6 +95,20 @@
 			suffix = 'rd';
 		}
 		return count + suffix + ' time seeing them';
+	}
+
+	async function handleDelete() {
+		if (!confirm("Are you sure you want to delete the concert and all related media?")) return;
+
+		deleting = true;
+		deleteError = '';
+		try {
+			await deleteConcert(concert.id);
+			await goto(resolve('/concerts'));
+		} catch (e) {
+			deleteError = e instanceof Error ? e.message : 'Delete failed';
+			deleting = false;
+		}
 	}
 </script>
 
@@ -244,5 +261,18 @@
 				<img src={placeholderTicket} alt="Example ticket" class="w-full rounded-xl" />
 			{/if}
 		</section>
+
+		<section class="mt-8">
+					<Button
+					onclick={handleDelete}
+					disabled={deleting}
+					aria-label="Delete Concert"
+					size="lg"
+					class="h-11 flex-1 w-full"
+				>
+				{ deleting ? 'Deleting...' : 'Delete Concert'}
+				</Button>	
+		</section>
+
 	</main>
 </div>
