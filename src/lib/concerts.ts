@@ -18,3 +18,23 @@ export async function getListenLink(id: string): Promise<string | null> {
 	const { shareLink } = await res.json();
 	return shareLink;
 }
+
+// the shape of a set as the edit screen works with it
+export type EditableSet = {
+	name: string;
+	encore: number;
+	songs: { name: string; coverOf?: string | null; tape?: boolean }[];
+};
+
+// save the edited setlist (removed, moved, or added songs)
+export async function updateSetlist(id: string, sets: EditableSet[]): Promise<void> {
+	const res = await fetch(`/api/concerts/${id}`, {
+		method: 'PATCH',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ sets: sets })
+	});
+	if (!res.ok) {
+		const body = await res.json().catch(() => null);
+		throw new Error(body?.message ?? "Couldn't save your changes, try again");
+	}
+}
