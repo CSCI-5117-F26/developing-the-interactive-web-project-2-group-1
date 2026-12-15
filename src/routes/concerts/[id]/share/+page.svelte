@@ -2,13 +2,16 @@
 	import { resolve } from '$app/paths';
 	import { ChevronLeft, Download } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { loadArt, type StoryArt } from '#lib/story/art.ts';
+	import { loadArt, loadImage, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
 
 	let { data } = $props();
 	let canvas = $state<HTMLCanvasElement>();
 	let fontsReady = $state(false);
 	let art = $state.raw<StoryArt>();
+	// undefined while it's loading, null if there isn't one
+	let photo = $state.raw<HTMLImageElement | null>();
+	let photoError = $state('');
 	let drawn = $state(false);
 	let saveError = $state('');
 
@@ -22,8 +25,22 @@
 	});
 
 	$effect(() => {
-		if (canvas && fontsReady && art) {
-			drawStory(canvas, data.concert, art);
+		if (!data.hasPhoto) {
+			photo = null;
+			return;
+		}
+		// just the first photo for now
+		loadImage(resolve('/concerts/[id]/photos/[number]', { id: data.id, number: '0' })).then(
+			(image) => {
+				photo = image;
+				if (!image) photoError = "Couldn't load your photo, so it's not on the image";
+			}
+		);
+	});
+
+	$effect(() => {
+		if (canvas && fontsReady && art && photo !== undefined) {
+			drawStory(canvas, data.concert, art, photo);
 			drawn = true;
 		}
 	});
@@ -73,6 +90,10 @@
 
 	{#if saveError}
 		<p class="mb-3 text-sm text-destructive">{saveError}</p>
+	{/if}
+
+	{#if photoError}
+		<p class="mb-3 text-sm text-destructive">{photoError}</p>
 	{/if}
 
 	<canvas

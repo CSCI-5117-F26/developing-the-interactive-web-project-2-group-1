@@ -40,6 +40,7 @@ export async function load({ locals, params }) {
 
 	return {
 		id: concert._id.toString(),
+		hasPhoto: concert.photos.length > 0,
 		concert: {
 			artist: concert.artist.name,
 			venue: concert.venue.name,

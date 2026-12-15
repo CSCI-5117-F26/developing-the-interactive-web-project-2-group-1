@@ -1,10 +1,11 @@
 // draws the share image for a concert. it's always 1080 x 1920, the size of an Instagram story.
-// all the art is images, only the text is drawn here
+// all the art is images, only the text and the user's photos are added here
 import '@fontsource/ibm-plex-mono/600.css';
 import '@fontsource/ibm-plex-mono/700.css';
 import '@fontsource/permanent-marker/400.css';
 import { formatConcertDate } from '#lib/dates.ts';
 import type { StoryArt } from '#lib/story/art.ts';
+import { drawPhoto } from '#lib/story/photos.ts';
 import { Typesetter, type Font } from '#lib/story/text.ts';
 import type { StoryConcert, StorySet } from '#lib/story/types.ts';
 
@@ -19,11 +20,14 @@ const KICKER_Y = 286;
 const NAME_TOP = 306;
 const NAME_BOTTOM = 456;
 const PLACE_Y = 526;
-const LIST_TITLE_Y = 672;
-// the first song sits on the first notebook line, and the lines are 44px apart
-const FIRST_SONG_Y = 726;
+// the first song sits on the first notebook line, and the lines are 44px apart. long setlists
+// ignore the lines and go tighter
 const LINE = 44;
-const LINES = 20;
+const TIGHT_LINE = 29;
+type ListSpot = { titleY: number; firstSongY: number; lines: number; tightLines: number };
+const TALL_LIST: ListSpot = { titleY: 672, firstSongY: 726, lines: 20, tightLines: 29 };
+// there's less room when a photo is on there
+const SHORT_LIST: ListSpot = { titleY: 1048, firstSongY: 1102, lines: 11, tightLines: 16 };
 const COLUMN_GAP = 40;
 // the "I was there!" ring
 const RING = { left: 750, top: 1360, bottom: 1520 };
@@ -50,7 +54,12 @@ export async function loadStoryFonts(concert: StoryConcert) {
 	);
 }
 
-export function drawStory(canvas: HTMLCanvasElement, concert: StoryConcert, art: StoryArt) {
+export function drawStory(
+	canvas: HTMLCanvasElement,
+	concert: StoryConcert,
+	art: StoryArt,
+	photo: HTMLImageElement | null
+) {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 	const ctx = canvas.getContext('2d')!;
@@ -58,20 +67,29 @@ export function drawStory(canvas: HTMLCanvasElement, concert: StoryConcert, art:
 
 	ctx.fillStyle = CARDBOARD;
 	ctx.fillRect(0, 0, WIDTH, HEIGHT);
-	for (const image of [art.background, art.titlePaper, art.setlistPaper, art.tape, art.underline]) {
+	const layer = (image: HTMLImageElement | null) => {
 		if (image) ctx.drawImage(image, 0, 0, WIDTH, HEIGHT);
+	};
+	layer(art.background);
+	layer(art.titlePaper);
+	layer(photo ? art.setlistPaperShort : art.setlistPaper);
+	layer(art.tape);
+	layer(art.underline);
+	if (photo) {
+		drawPhoto(ctx, photo);
+		layer(art.frames1);
 	}
 
 	type.draw('Field notes  /  Live archive', LEFT, KICKER_Y, KICKER, 22, ACCENT);
 	drawArtist(ctx, type, concert.artist);
 	drawPlaceAndDate(type, concert);
-	drawSetlist(type, concert.sets);
+	drawSetlist(type, concert.sets, photo ? SHORT_LIST : TALL_LIST);
 
 	// the ring only goes on if no songs are in the way
 	const covered = type.boxes.some(
 		(box) => box.r > RING.left && box.b > RING.top && box.t < RING.bottom
 	);
-	if (art.iWasThere && !covered) ctx.drawImage(art.iWasThere, 0, 0, WIDTH, HEIGHT);
+	if (!covered) layer(art.iWasThere);
 }
 
 // the artist's name in slanted marker, sitting right above the underline
@@ -135,21 +153,21 @@ type Layout = {
 	hidden: number; // songs that didn't fit at all
 };
 
-function drawSetlist(type: Typesetter, sets: StorySet[]) {
-	type.draw('The setlist', LEFT, LIST_TITLE_Y, MARKER, 36, ACCENT);
+function drawSetlist(type: Typesetter, sets: StorySet[], spot: ListSpot) {
+	type.draw('The setlist', LEFT, spot.titleY, MARKER, 36, ACCENT);
 	if (sets.length === 0) {
-		type.draw('No setlist saved for this show', LEFT, FIRST_SONG_Y, INTER, 32, INK);
+		type.draw('No setlist saved for this show', LEFT, spot.firstSongY, INTER, 32, INK);
 		return;
 	}
 
 	const total = sets.reduce((n, set) => n + set.songs.length, 0);
 	const count = total + (total === 1 ? ' song' : ' songs');
-	type.draw(count, RIGHT, LIST_TITLE_Y, MONO, 22, ACCENT, { align: 'right' });
+	type.draw(count, RIGHT, spot.titleY, MONO, 22, ACCENT, { align: 'right' });
 
-	const { columns, size, line, columnWidth, numberWidth, hidden } = pickLayout(type, sets);
+	const { columns, size, line, columnWidth, numberWidth, hidden } = pickLayout(type, sets, spot);
 	columns.forEach((column, c) => {
 		const x = LEFT + c * (columnWidth + COLUMN_GAP);
-		let y = FIRST_SONG_Y;
+		let y = spot.firstSongY;
 		for (const row of column) {
 			if (row.label) {
 				type.draw(row.label, x, y, MARKER, size * 0.95, ACCENT);
@@ -171,20 +189,27 @@ function drawSetlist(type: Typesetter, sets: StorySet[]) {
 	});
 }
 
-// biggest text that fits: one column, then two, then two with the lines closer together
-function pickLayout(type: Typesetter, sets: StorySet[]): Layout {
-	for (const size of [34, 30]) {
-		const layout = layOut(type, sets, 1, size, LINE, LINES);
+// biggest text that fits: one column, then two, then two or three with the lines closer together
+function pickLayout(type: Typesetter, sets: StorySet[], spot: ListSpot): Layout {
+	for (const [columns, size] of [
+		[1, 34],
+		[1, 30],
+		[2, 32],
+		[2, 28],
+		[2, 24]
+	]) {
+		const layout = layOut(type, sets, columns, size, LINE, spot.lines);
 		if (layout.hidden === 0) return layout;
 	}
-	for (const size of [32, 28, 24]) {
-		const layout = layOut(type, sets, 2, size, LINE, LINES);
+	for (const [columns, size] of [
+		[2, 21],
+		[3, 19]
+	]) {
+		const layout = layOut(type, sets, columns, size, TIGHT_LINE, spot.tightLines);
 		if (layout.hidden === 0) return layout;
 	}
-	const small = layOut(type, sets, 2, 21, 29, 29);
-	if (small.hidden === 0) return small;
 	// still too long, so leave a line at the bottom to say how many are missing
-	return layOut(type, sets, 2, 21, 29, 28);
+	return layOut(type, sets, 3, 19, TIGHT_LINE, spot.tightLines - 1);
 }
 
 // works out which rows go in which column, with room for maxLines in each one

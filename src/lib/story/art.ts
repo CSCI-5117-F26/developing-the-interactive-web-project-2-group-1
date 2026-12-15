@@ -5,6 +5,8 @@ const FILES = {
 	background: 'background-warm.jpg',
 	titlePaper: 'title-paper-warm.png',
 	setlistPaper: 'setlist-paper-warm.png',
+	setlistPaperShort: 'setlist-paper-short-warm.png',
+	frames1: 'frames-1-warm.png',
 	tape: 'tape-warm.png',
 	underline: 'underline-warm.png',
 	iWasThere: 'i-was-there-warm.png'
@@ -25,7 +27,7 @@ export async function loadArt() {
 }
 
 // gives back null if the image is missing, so everything else can still be drawn without it
-async function loadImage(url: string) {
+export async function loadImage(url: string) {
 	const image = new Image();
 	image.src = url;
 	try {
