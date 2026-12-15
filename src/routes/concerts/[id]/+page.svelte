@@ -6,7 +6,7 @@
 	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
-	import { deleteConcert } from '#lib/concerts.ts';
+	import { deleteConcert, getListenLink } from '#lib/concerts.ts';
 
 	let { data } = $props();
 	let concert = $derived(data.concert);
@@ -84,7 +84,25 @@
 			setTimeout(() => (copied = false), 2000);
 		}
 	}
+	let listening = $state(false);
+	let listenError = $state('');
 
+	async function listen() {
+		// open the new tab right away. Phones block tabs opened after waiting on the server
+		const tab = window.open('', '_blank');
+		listening = true;
+		listenError = '';
+		try {
+			const url = (await getListenLink(concert.id)) ?? 'https://www.tunemymusic.com/';
+			if (tab) tab.location.href = url;
+			else window.location.href = url;
+		} catch (e) {
+			tab?.close();
+			listenError = e instanceof Error ? e.message : 'Something went wrong';
+		} finally {
+			listening = false;
+		}
+	}
 	function timesSeenText(count: number) {
 		let suffix = 'th';
 		if (count % 10 === 1 && count % 100 !== 11) {
@@ -151,19 +169,16 @@
 		{/if}
 
 		<div class="mt-6 flex gap-3">
-			<Button
-				href="https://www.tunemymusic.com/"
-				target="_blank"
-				rel="noreferrer"
-				size="lg"
-				class="h-11 flex-1"
-			>
-				Listen
+			<Button onclick={listen} disabled={listening || songCount === 0} size="lg" class="h-11 flex-1">
+				{listening ? 'Loading…' : 'Listen'}
 			</Button>
 			<Button onclick={share} variant="outline" size="lg" class="h-11 flex-1">
 				{copied ? 'Copied!' : 'Share'}
 			</Button>
 		</div>
+		{#if listenError}
+				<p class="mt-2 text-sm text-destructive">{listenError}</p>
+		{/if}
 
 		<section class="mt-8">
 			<div class="mb-3 flex items-baseline justify-between">

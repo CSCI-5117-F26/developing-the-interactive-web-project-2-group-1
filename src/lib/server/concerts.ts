@@ -42,6 +42,7 @@ export type ConcertDoc = {
 	ticketImageKey: string | null; // R2 key of the ticket photo
 	photos: ConcertPhoto[];
 	setlist: ConcertSetlist;
+	tmmShareLink?: string;
 	createdAt: Date;
 	updatedAt: Date;
 };
