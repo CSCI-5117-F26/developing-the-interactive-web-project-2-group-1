@@ -1,19 +1,27 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { ChevronLeft } from '@lucide/svelte';
-	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
+	import { drawStory, loadBackground, loadStoryFonts } from '#lib/story/draw.ts';
 
 	let { data } = $props();
 	let canvas = $state<HTMLCanvasElement>();
 	let fontsReady = $state(false);
+	// undefined while it's loading, null if it couldn't load
+	let background = $state.raw<HTMLImageElement | null>();
 
 	$effect(() => {
 		// if a font doesn't load, still draw with whatever the browser has
-		loadStoryFonts().finally(() => (fontsReady = true));
+		loadStoryFonts(data.concert).finally(() => (fontsReady = true));
 	});
 
 	$effect(() => {
-		if (canvas && fontsReady) drawStory(canvas, data.concert);
+		loadBackground().then((image) => (background = image));
+	});
+
+	$effect(() => {
+		if (canvas && fontsReady && background !== undefined) {
+			drawStory(canvas, data.concert, background);
+		}
 	});
 </script>
 

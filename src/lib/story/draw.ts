@@ -1,4 +1,7 @@
 // draws the share image for a concert. it's the size of an Instagram story
+import '@fontsource/ibm-plex-mono/600.css';
+import '@fontsource/ibm-plex-mono/700.css';
+import '@fontsource/permanent-marker/400.css';
 import { formatConcertDate } from '#lib/dates.ts';
 import { Typesetter, type Font } from '#lib/story/text.ts';
 import type { StoryConcert, StorySet } from '#lib/story/types.ts';
@@ -13,44 +16,107 @@ const TOP = 270;
 const BOTTOM = 1600;
 const COLUMN_GAP = 48;
 
-const ANTON: Font = { family: 'Anton', weight: 400, leading: 1.05 };
-const INTER: Font = { family: '"Inter Variable"', weight: 600 };
+const INK = '#33281f';
+const ACCENT = '#a5371f';
+// shows up if the background image doesn't load
+const CARDBOARD = '#d8c19d';
 
-// a canvas won't wait for fonts by itself, so call this before drawing
-export async function loadStoryFonts() {
-	await Promise.all([
-		document.fonts.load('130px Anton'),
-		document.fonts.load('600 40px "Inter Variable"')
-	]);
+const MARKER: Font = { family: '"Permanent Marker"', weight: 400, leading: 0.98 };
+const MONO: Font = { family: '"IBM Plex Mono"', weight: 700, upper: true };
+const KICKER: Font = { family: '"IBM Plex Mono"', weight: 600, spacing: 0.1, upper: true };
+const INTER: Font = { family: '"Inter Variable"', weight: 500 };
+const HEAVY: Font = { family: '"Inter Variable"', weight: 900, leading: 1.08 };
+
+// a canvas won't wait for fonts by itself, so call this before drawing. the fonts are split up
+// by alphabet, so pass the concert to get the files with the letters it uses
+export async function loadStoryFonts(concert: StoryConcert) {
+	const text = 'AZaz09' + JSON.stringify(concert) + JSON.stringify(concert).toUpperCase();
+	await Promise.all(
+		[MARKER, MONO, KICKER, INTER, HEAVY].map((font) =>
+			document.fonts.load(font.weight + ' 40px ' + font.family, text)
+		)
+	);
 }
 
-export function drawStory(canvas: HTMLCanvasElement, concert: StoryConcert) {
+// gives back null if the image is missing, so the text can still be drawn without it
+export async function loadBackground() {
+	const image = new Image();
+	image.src = '/story/scrapbook/background-warm.jpg';
+	try {
+		await image.decode();
+		return image;
+	} catch {
+		return null;
+	}
+}
+
+export function drawStory(
+	canvas: HTMLCanvasElement,
+	concert: StoryConcert,
+	background: HTMLImageElement | null
+) {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 	const ctx = canvas.getContext('2d')!;
 	const type = new Typesetter(ctx);
 
-	ctx.fillStyle = '#1b1220';
+	ctx.fillStyle = CARDBOARD;
 	ctx.fillRect(0, 0, WIDTH, HEIGHT);
+	if (background) ctx.drawImage(background, 0, 0, WIDTH, HEIGHT);
 
-	let y = TOP + 36;
-	type.draw(formatConcertDate(concert.date), LEFT, y, INTER, 36, '#ff4d6d');
+	type.draw('Field notes  /  Live archive', LEFT, TOP + 16, KICKER, 22, ACCENT);
+	let y = drawArtist(ctx, type, concert.artist, TOP + 44);
 
-	// long band names go onto 2 or 3 lines and get smaller instead of running off the side
-	const artist = type.fit(concert.artist, ANTON, RIGHT - LEFT, 150);
-	y += 24;
-	for (const line of artist.lines) {
-		y += artist.size * ANTON.leading!;
-		type.draw(line, LEFT, y, ANTON, artist.size, '#ffffff');
+	// venue on the left, date on the right
+	y += 62;
+	const date = formatConcertDate(concert.date);
+	const dateWidth = type.draw(date, RIGHT, y, MONO, 26, INK, { align: 'right' });
+	const room = RIGHT - LEFT - dateWidth - 40;
+	for (const line of type.wrap(concert.venue + ' / ' + concert.city, MONO, 26, room)) {
+		type.draw(line, LEFT, y, MONO, 26, INK);
+		y += 34;
 	}
 
-	y += 70;
-	for (const line of type.wrap(concert.venue + ' · ' + concert.city, INTER, 40, RIGHT - LEFT)) {
-		type.draw(line, LEFT, y, INTER, 40, '#c9bfd0');
-		y += 52;
-	}
+	drawSetlist(type, concert.sets, y + 40);
+}
 
-	drawSetlist(type, concert.sets, y + 50);
+// the artist's name in slanted marker with two pen lines under it. returns where it ends
+function drawArtist(ctx: CanvasRenderingContext2D, type: Typesetter, name: string, top: number) {
+	// the marker font only has Latin letters, so names in Japanese, Cyrillic etc. use a heavy font
+	const font = /[^ -\u024f\u2000-\u206f]/.test(name) ? HEAVY : MARKER;
+	// long names go onto 2 or 3 lines and get smaller instead of running off the side.
+	// the 14 is room for the slant
+	const { lines, size } = type.fit(name, font, RIGHT - LEFT - 14, 150);
+
+	let y = top;
+	let below = 0;
+	lines.forEach((line, i) => {
+		const ink = type.ink(line, font, size);
+		// never let one line's tails touch the accents on the next one
+		y += i === 0 ? ink.up : Math.max(size * font.leading!, below + ink.up + size * 0.06);
+		below = ink.down;
+
+		ctx.save();
+		ctx.transform(1, 0, -0.07, 1, y * 0.07, 0);
+		type.draw(line, LEFT, y, font, size, INK);
+		ctx.restore();
+	});
+
+	const width = type.width(lines[lines.length - 1], font, size);
+	y += below;
+	ctx.strokeStyle = ACCENT;
+	ctx.lineWidth = 5;
+	ctx.lineCap = 'round';
+	for (const [down, from, to] of [
+		[12, 0.02, 0.9],
+		[21, 0.04, 0.8]
+	]) {
+		ctx.beginPath();
+		ctx.moveTo(LEFT + width * from, y + down + 3);
+		ctx.quadraticCurveTo(LEFT + width * 0.45, y + down - 5, LEFT + width * to, y + down + 1);
+		ctx.stroke();
+	}
+	return y + 24;
 }
 
 // one thing in the setlist: a set's label, or a song that can wrap onto more lines
@@ -64,11 +130,9 @@ type Layout = {
 	hidden: number; // songs that didn't fit at all
 };
 
-const LABEL: Font = { family: '"Inter Variable"', weight: 700, spacing: 0.08, upper: true };
-
 function drawSetlist(type: Typesetter, sets: StorySet[], top: number) {
 	if (sets.length === 0) {
-		type.draw('No setlist saved for this show', LEFT, top + 34, INTER, 34, '#c9bfd0');
+		type.draw('No setlist saved for this show', LEFT, top + 34, INTER, 34, INK);
 		return;
 	}
 
@@ -96,22 +160,14 @@ function drawSetlist(type: Typesetter, sets: StorySet[], top: number) {
 		column.forEach((row, r) => {
 			if (r > 0) y += row.gap;
 			if (row.label) {
-				type.draw(row.label, x, y + size * 0.8, LABEL, size * 0.72, '#ff4d6d');
+				type.draw(row.label, x, y + size * 0.8, MARKER, size * 0.95, ACCENT);
 			} else {
 				// numbers line up on the right so 9 and 10 end in the same spot
-				type.draw(
-					String(row.number),
-					x + numberWidth - size * 0.6,
-					y + size,
-					INTER,
-					size,
-					'#8d7f96',
-					{
-						align: 'right'
-					}
-				);
+				type.draw(String(row.number), x + numberWidth - size * 0.6, y + size, INTER, size, ACCENT, {
+					align: 'right'
+				});
 				row.lines.forEach((line, l) => {
-					type.draw(line, x + numberWidth, y + size + l * lineHeight, INTER, size, '#ffffff');
+					type.draw(line, x + numberWidth, y + size + l * lineHeight, INTER, size, INK);
 				});
 			}
 			y += row.height;
@@ -120,7 +176,7 @@ function drawSetlist(type: Typesetter, sets: StorySet[], top: number) {
 
 	if (hidden > 0) {
 		const x = LEFT + (columns.length - 1) * (columnWidth + COLUMN_GAP);
-		type.draw('+ ' + hidden + ' more', x + numberWidth, y + size, INTER, size, '#8d7f96');
+		type.draw('+ ' + hidden + ' more', x + numberWidth, y + size, INTER, size, ACCENT);
 	}
 }
 
