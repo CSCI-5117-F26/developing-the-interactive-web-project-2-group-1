@@ -4,13 +4,15 @@
 	import {
 		ArrowDown,
 		ArrowUp,
+		Check,
 		ChevronDown,
 		ChevronLeft,
 		ChevronUp,
 		ExternalLink,
 		MapPin,
 		Plus,
-		Trash2
+		Trash2,
+		X
 	} from '@lucide/svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
@@ -158,6 +160,7 @@
 		editing = false;
 		draft = [];
 		saveError = '';
+		stopAddingSong();
 	}
 
 	function removeSong(setIndex: number, songIndex: number) {
@@ -178,8 +181,47 @@
 		for (let i = 0; i < setIndex; i++) n += draft[i].songs.length;
 		return n + songIndex + 1;
 	}
+		// ---- adding songs ----
+	let addingSong = $state(false);
+	let newSongName = $state('');
+
+	function startAddingSong() {
+		newSongName = '';
+		addingSong = true;
+	}
+
+	function stopAddingSong() {
+		addingSong = false;
+		newSongName = '';
+	}
+
+	function addSong() {
+		const name = newSongName.trim();
+		if (!name) return;
+		// no sets yet (show had no setlist)? make one to hold the songs
+		if (draft.length === 0) draft.push({ name: '', encore: 0, songs: [] });
+		// new songs go at the end of the last set, so they get the next number
+		draft[draft.length - 1].songs.push({ name: name, coverOf: null, tape: false });
+		newSongName = ''; // stay open so you can type the next one
+	}
+
+	function onNewSongKeydown(e: KeyboardEvent) {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			addSong();
+		} else if (e.key === 'Escape') {
+			stopAddingSong();
+		}
+	}
+
+	// puts the cursor in the box as soon as it appears
+	function focusOnMount(node: HTMLInputElement) {
+		node.focus();
+	}
 
 	async function saveEdits() {
+		addSong(); 
+		stopAddingSong();
 		saving = true;
 		saveError = '';
 		try {
@@ -305,8 +347,47 @@
 					</ol>
 				{/each}
 
-				{#if draftCount === 0}
-					<p class="text-muted-foreground">No songs left in this setlist.</p>
+				{#if addingSong}
+					<div class="flex items-center gap-2 border-b border-border py-2">
+						<span class="size-9 shrink-0"></span> <!-- empty spot so it lines up with the trash cans -->
+						<span class="w-6 text-right text-muted-foreground">{draftCount + 1}</span>
+						<input
+							use:focusOnMount
+							bind:value={newSongName}
+							onkeydown={onNewSongKeydown}
+							placeholder="Song title"
+							maxlength="200"
+							aria-label="New song title"
+							class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground/60"
+						/>
+						<button
+							onclick={addSong}
+							disabled={!newSongName.trim()}
+							aria-label="Add song"
+							class="flex size-9 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-white/10 disabled:opacity-30"
+						>
+							<Check class="size-4" />
+						</button>
+						<button
+							onclick={stopAddingSong}
+							aria-label="Stop adding songs"
+							class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+						>
+							<X class="size-4" />
+						</button>
+					</div>
+				{:else}
+					<button
+						onclick={startAddingSong}
+						class="flex w-full items-center gap-2 border-b border-border py-2 text-muted-foreground transition-colors hover:text-foreground"
+					>
+						<span class="flex size-9 shrink-0 items-center justify-center"><Plus class="size-4" /></span>
+						<span>Add a song</span>
+					</button>
+				{/if}
+
+				{#if draftCount === 0 && !addingSong}
+					<p class="mt-3 text-muted-foreground">No songs in this setlist yet.</p>
 				{/if}
 
 				{#if saveError}
