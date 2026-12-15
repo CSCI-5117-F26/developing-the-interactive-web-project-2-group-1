@@ -12,7 +12,7 @@
 <script lang="ts">
 	// "is this your show?" screen. looks up the details on setlist.fm and lets them
 	// pick the right show, or save it without one if it's not on there
-	import { Check, LoaderCircle } from '@lucide/svelte';
+	import { CheckIcon, CircleNotchIcon } from 'phosphor-svelte';
 	import { formatConcertDate } from '#lib/dates.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
@@ -154,7 +154,7 @@
 
 {#if loading}
 	<div class="flex flex-1 flex-col items-center justify-center gap-3 py-24">
-		<LoaderCircle class="size-10 animate-spin text-primary" />
+		<CircleNotchIcon class="size-10 animate-spin text-primary" />
 		<p class="font-medium">Checking setlist.fm…</p>
 	</div>
 {:else if errorMsg}
@@ -300,7 +300,7 @@
 							? 'border-primary bg-primary text-primary-foreground'
 							: 'border-muted-foreground/40'}"
 					>
-						{#if selected}<Check class="size-4" />{/if}
+						{#if selected}<CheckIcon class="size-4" />{/if}
 					</span>
 				</button>
 			</li>

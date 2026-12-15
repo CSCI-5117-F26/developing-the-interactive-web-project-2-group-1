@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Ticket, User } from '@lucide/svelte';
+	import { TicketIcon, UserIcon } from 'phosphor-svelte';
 	import { authClient } from '#lib/auth-client.ts';
 	import ConcertCard from '#lib/components/ConcertCard.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
@@ -48,7 +48,7 @@
 			title="Log out"
 			class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground"
 		>
-			<User class="size-5" />
+			<UserIcon class="size-5" />
 		</button>
 	</header>
 
@@ -57,7 +57,7 @@
 			<div
 				class="mb-6 flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
 			>
-				<Ticket class="size-10" />
+				<TicketIcon class="size-10" />
 			</div>
 			<h2 class="text-2xl font-bold">No concerts yet</h2>
 			<p class="mt-2 max-w-xs text-muted-foreground">

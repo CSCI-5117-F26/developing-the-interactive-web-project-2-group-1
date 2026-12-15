@@ -5,7 +5,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { canUploadTicket, saveConcert, uploadTicket } from '#lib/save-concert.ts';
-	import { ImageUp, LoaderCircle, RotateCcw } from '@lucide/svelte';
+	import { ArrowCounterClockwiseIcon, CircleNotchIcon, UploadSimpleIcon } from 'phosphor-svelte';
 	import AppHeader from '#lib/components/app-header.svelte';
 	import Camera from '#lib/components/scan/camera.svelte';
 	import ShowDetailsForm, {
@@ -211,7 +211,7 @@
 			>
 				{#snippet extra()}
 					<Button variant="outline" size="lg" class="w-full rounded-full" onclick={retake}>
-						<RotateCcw class="size-4" />
+						<ArrowCounterClockwiseIcon class="size-4" />
 						Retake photo
 					</Button>
 				{/snippet}
@@ -239,7 +239,7 @@
 					<div
 						class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-3xl bg-black/60 text-white"
 					>
-						<LoaderCircle class="size-10 animate-spin text-primary" />
+						<CircleNotchIcon class="size-10 animate-spin text-primary" />
 						<p class="font-medium">Reading your ticket…</p>
 					</div>
 				{:else if step === 'failed'}
@@ -272,7 +272,7 @@
 				<!-- same photo again, usually works if Gemini was just busy -->
 				<Button size="lg" class="w-full rounded-full" onclick={readTicket}>Try again</Button>
 				<Button variant="outline" size="lg" class="w-full rounded-full" onclick={retake}>
-					<RotateCcw class="size-4" />
+					<ArrowCounterClockwiseIcon class="size-4" />
 					Retake photo
 				</Button>
 				<a
@@ -283,7 +283,7 @@
 				</a>
 			{:else if photo}
 				<Button variant="outline" size="lg" class="w-full rounded-full" onclick={retake}>
-					<RotateCcw class="size-4" />
+					<ArrowCounterClockwiseIcon class="size-4" />
 					Retake
 				</Button>
 			{:else}
@@ -294,7 +294,7 @@
 					class="w-full rounded-full"
 					onclick={() => fileInput?.click()}
 				>
-					<ImageUp class="size-4" />
+					<UploadSimpleIcon class="size-4" />
 					Upload a photo or screenshot instead
 				</Button>
 			{/if}
