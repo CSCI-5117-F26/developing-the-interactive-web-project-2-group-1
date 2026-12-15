@@ -19,5 +19,6 @@ export const variables = defineEnvVars({
 	BETTER_AUTH_URL: { schema: required },
 
 	GEMINI_API_KEY: { schema: required }, // ticket scanning (Google AI Studio)
-	SETLISTFM_API_KEY: { schema: required } // setlist lookup (api.setlist.fm)
+	SETLISTFM_API_KEY: { schema: required }, // setlist lookup (api.setlist.fm)
+	TMM_API_KEY: { schema: (value: string | undefined) => value ?? '' } // optional: Listen falls back to the website without it
 });

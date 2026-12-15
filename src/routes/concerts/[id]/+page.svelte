@@ -1,11 +1,24 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ChevronDown, ChevronLeft, ChevronUp, ExternalLink, MapPin, Plus } from '@lucide/svelte';
+	import {
+		ArrowDown,
+		ArrowUp,
+		Check,
+		ChevronDown,
+		ChevronLeft,
+		ChevronUp,
+		ExternalLink,
+		MapPin,
+		Plus,
+		Trash2,
+		X
+	} from '@lucide/svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
+	import { deleteConcert, getListenLink, updateSetlist, type EditableSet } from '#lib/concerts.ts';
 
 	let { data } = $props();
 	let concert = $derived(data.concert);
@@ -31,6 +44,8 @@
 	let showAllSongs = $state(false);
 
 	let fileInput = $state<HTMLInputElement>();
+	let deleting = $state(false);
+	let deleteError = $state('');
 	let uploading = $state(false);
 	let uploadError = $state('');
 
@@ -81,7 +96,25 @@
 			setTimeout(() => (copied = false), 2000);
 		}
 	}
+	let listening = $state(false);
+	let listenError = $state('');
 
+	async function listen() {
+		// open the new tab right away. Phones block tabs opened after waiting on the server
+		const tab = window.open('', '_blank');
+		listening = true;
+		listenError = '';
+		try {
+			const url = (await getListenLink(concert.id)) ?? 'https://www.tunemymusic.com/';
+			if (tab) tab.location.href = url;
+			else window.location.href = url;
+		} catch (e) {
+			tab?.close();
+			listenError = e instanceof Error ? e.message : 'Something went wrong';
+		} finally {
+			listening = false;
+		}
+	}
 	function timesSeenText(count: number) {
 		let suffix = 'th';
 		if (count % 10 === 1 && count % 100 !== 11) {
@@ -92,6 +125,114 @@
 			suffix = 'rd';
 		}
 		return count + suffix + ' time seeing them';
+	}
+
+	async function handleDelete() {
+		if (!confirm('Are you sure you want to delete the concert and all related media?')) return;
+
+		deleting = true;
+		deleteError = '';
+		try {
+			await deleteConcert(concert.id);
+			await goto(resolve('/concerts'));
+		} catch (e) {
+			deleteError = e instanceof Error ? e.message : 'Delete failed';
+			deleting = false;
+		}
+	}
+	// ---- editing the setlist ----
+	let editing = $state(false);
+	let draft = $state<EditableSet[]>([]); // a copy of the sets we change while editing
+	let saving = $state(false);
+	let saveError = $state('');
+
+	// total songs in the draft, for the "N songs" header while editing
+	let draftCount = $derived(draft.reduce((total, set) => total + set.songs.length, 0));
+
+	function startEditing() {
+		// make a full copy so changes don't touch the real setlist until Save
+		draft = JSON.parse(JSON.stringify(concert.sets));
+		saveError = '';
+		editing = true;
+	}
+
+	function cancelEditing() {
+		editing = false;
+		draft = [];
+		saveError = '';
+		stopAddingSong();
+	}
+
+	function removeSong(setIndex: number, songIndex: number) {
+		draft[setIndex].songs.splice(songIndex, 1);
+	}
+
+	// direction is -1 for up, 1 for down. songs only move within their own set
+	function moveSong(setIndex: number, songIndex: number, direction: -1 | 1) {
+		const songs = draft[setIndex].songs;
+		const target = songIndex + direction;
+		if (target < 0 || target >= songs.length) return;
+		[songs[songIndex], songs[target]] = [songs[target], songs[songIndex]];
+	}
+
+	// the song's number counting across all sets, so encores keep counting up
+	function songNumber(setIndex: number, songIndex: number) {
+		let n = 0;
+		for (let i = 0; i < setIndex; i++) n += draft[i].songs.length;
+		return n + songIndex + 1;
+	}
+		// ---- adding songs ----
+	let addingSong = $state(false);
+	let newSongName = $state('');
+
+	function startAddingSong() {
+		newSongName = '';
+		addingSong = true;
+	}
+
+	function stopAddingSong() {
+		addingSong = false;
+		newSongName = '';
+	}
+
+	function addSong() {
+		const name = newSongName.trim();
+		if (!name) return;
+		// no sets yet (show had no setlist)? make one to hold the songs
+		if (draft.length === 0) draft.push({ name: '', encore: 0, songs: [] });
+		// new songs go at the end of the last set, so they get the next number
+		draft[draft.length - 1].songs.push({ name: name, coverOf: null, tape: false });
+		newSongName = ''; // stay open so you can type the next one
+	}
+
+	function onNewSongKeydown(e: KeyboardEvent) {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			addSong();
+		} else if (e.key === 'Escape') {
+			stopAddingSong();
+		}
+	}
+
+	// puts the cursor in the box as soon as it appears
+	function focusOnMount(node: HTMLInputElement) {
+		node.focus();
+	}
+
+	async function saveEdits() {
+		addSong(); 
+		stopAddingSong();
+		saving = true;
+		saveError = '';
+		try {
+			await updateSetlist(concert.id, draft);
+			await invalidateAll(); // reload the page data so the saved setlist shows
+			editing = false;
+		} catch (e) {
+			saveError = e instanceof Error ? e.message : "Couldn't save your changes";
+		} finally {
+			saving = false;
+		}
 	}
 </script>
 
@@ -111,11 +252,16 @@
 			<a
 				href={resolve('/concerts')}
 				aria-label="Back to concerts"
-				class="flex size-10 items-center justify-center rounded-full bg-black/40"
+				class="flex size-10 items-center justify-center rounded-full bg-black/40 transition-colors hover:bg-black/60 active:bg-black/70"
 			>
 				<ChevronLeft class="size-6" />
 			</a>
-			<button class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold">Edit</button>
+			<button
+				onclick={editing ? cancelEditing : startEditing}
+				class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold transition-colors hover:bg-black/60 active:bg-black/70"
+			>
+				{editing ? 'Cancel' : 'Edit'}
+			</button>
 		</div>
 	</div>
 
@@ -135,69 +281,180 @@
 
 		<div class="mt-6 flex gap-3">
 			<Button
-				href="https://www.tunemymusic.com/"
-				target="_blank"
-				rel="noreferrer"
+				onclick={listen}
+				disabled={listening || songCount === 0}
 				size="lg"
 				class="h-11 flex-1"
 			>
-				Listen
+				{listening ? 'Loading…' : 'Listen'}
 			</Button>
 			<Button onclick={share} variant="outline" size="lg" class="h-11 flex-1">
 				{copied ? 'Copied!' : 'Share'}
 			</Button>
 		</div>
+		{#if listenError}
+			<p class="mt-2 text-sm text-destructive">{listenError}</p>
+		{/if}
 
 		<section class="mt-8">
 			<div class="mb-3 flex items-baseline justify-between">
 				<h2 class="text-2xl font-bold">Setlist</h2>
-				{#if songCount > 0}
-					<span class="text-muted-foreground">{songCount} songs</span>
+				{#if (editing ? draftCount : songCount) > 0}
+					<span class="text-muted-foreground">{editing ? draftCount : songCount} songs</span>
 				{/if}
 			</div>
 
-			{#each numberedSets as set, i (i)}
-				<!-- only the first 5 songs show until you expand, so later set headings wait too -->
-				{#if set.label && (showAllSongs || (set.songs[0]?.number ?? 0) <= 5)}
-					<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">{set.label}</p>
-				{/if}
-				<ol>
-					{#each set.songs as song (song.number)}
-						{#if showAllSongs || song.number <= 5}
-							<li class="flex gap-4 border-b border-border py-3">
-								<span class="w-6 text-right text-muted-foreground">{song.number}</span>
-								<span>{song.name}</span>
-							</li>
-						{/if}
-					{/each}
-				</ol>
-			{:else}
-				<p class="text-muted-foreground">No setlist saved for this show.</p>
-			{/each}
-
-			{#if songCount > 5}
-				<button
-					onclick={() => (showAllSongs = !showAllSongs)}
-					class="mt-4 flex items-center gap-1 font-semibold text-primary"
-				>
-					{#if showAllSongs}
-						Show less
-						<ChevronUp class="size-4" />
-					{:else}
-						Show all {songCount} songs
-						<ChevronDown class="size-4" />
+			{#if editing}
+				<!-- EDIT MODE: every song shows, with remove on the left and move up/down on the right -->
+				{#each draft as set, setIndex (setIndex)}
+					{#if set.songs.length > 0 && setLabel(set)}
+						<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">
+							{setLabel(set)}
+						</p>
 					{/if}
-				</button>
+					<ol>
+						{#each set.songs as song, songIndex (songIndex)}
+							<li class="flex items-center gap-2 border-b border-border py-2">
+								<button
+									onclick={() => removeSong(setIndex, songIndex)}
+									aria-label={'Remove ' + song.name}
+									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground/50 transition-colors hover:text-destructive active:text-destructive"
+								>
+									<Trash2 class="size-4" />
+								</button>
+								<span class="w-6 text-right text-muted-foreground">
+									{songNumber(setIndex, songIndex)}
+								</span>
+								<span class="flex-1 truncate">{song.name}</span>
+								<button
+									onclick={() => moveSong(setIndex, songIndex, -1)}
+									disabled={songIndex === 0}
+									aria-label={'Move ' + song.name + ' up'}
+									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
+								>
+									<ArrowUp class="size-4" />
+								</button>
+								<button
+									onclick={() => moveSong(setIndex, songIndex, 1)}
+									disabled={songIndex === set.songs.length - 1}
+									aria-label={'Move ' + song.name + ' down'}
+									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
+								>
+									<ArrowDown class="size-4" />
+								</button>
+							</li>
+						{/each}
+					</ol>
+				{/each}
+
+				{#if addingSong}
+					<div class="flex items-center gap-2 border-b border-border py-2">
+						<span class="size-9 shrink-0"></span> <!-- empty spot so it lines up with the trash cans -->
+						<span class="w-6 text-right text-muted-foreground">{draftCount + 1}</span>
+						<input
+							use:focusOnMount
+							bind:value={newSongName}
+							onkeydown={onNewSongKeydown}
+							placeholder="Song title"
+							maxlength="200"
+							aria-label="New song title"
+							class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground/60"
+						/>
+						<button
+							onclick={addSong}
+							disabled={!newSongName.trim()}
+							aria-label="Add song"
+							class="flex size-9 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-white/10 disabled:opacity-30"
+						>
+							<Check class="size-4" />
+						</button>
+						<button
+							onclick={stopAddingSong}
+							aria-label="Stop adding songs"
+							class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+						>
+							<X class="size-4" />
+						</button>
+					</div>
+				{:else}
+					<button
+						onclick={startAddingSong}
+						class="flex w-full items-center gap-2 border-b border-border py-2 text-muted-foreground transition-colors hover:text-foreground"
+					>
+						<span class="flex size-9 shrink-0 items-center justify-center"><Plus class="size-4" /></span>
+						<span>Add a song</span>
+					</button>
+				{/if}
+
+				{#if draftCount === 0 && !addingSong}
+					<p class="mt-3 text-muted-foreground">No songs in this setlist yet.</p>
+				{/if}
+
+				{#if saveError}
+					<p class="mt-3 text-sm text-destructive">{saveError}</p>
+				{/if}
+
+				<div class="mt-4 flex gap-3">
+					<Button
+						onclick={cancelEditing}
+						disabled={saving}
+						variant="outline"
+						size="lg"
+						class="h-11 flex-1"
+					>
+						Cancel
+					</Button>
+					<Button onclick={saveEdits} disabled={saving} size="lg" class="h-11 flex-1">
+						{saving ? 'Saving…' : 'Save changes'}
+					</Button>
+				</div>
+			{:else}
+				<!-- NORMAL MODE: same as before -->
+				{#each numberedSets as set, i (i)}
+					<!-- only the first 5 songs show until you expand, so later set headings wait too -->
+					{#if set.label && (showAllSongs || (set.songs[0]?.number ?? 0) <= 5)}
+						<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">
+							{set.label}
+						</p>
+					{/if}
+					<ol>
+						{#each set.songs as song (song.number)}
+							{#if showAllSongs || song.number <= 5}
+								<li class="flex gap-4 border-b border-border py-3">
+									<span class="w-6 text-right text-muted-foreground">{song.number}</span>
+									<span>{song.name}</span>
+								</li>
+							{/if}
+						{/each}
+					</ol>
+				{:else}
+					<p class="text-muted-foreground">No setlist saved for this show.</p>
+				{/each}
+
+				{#if songCount > 5}
+					<button
+						onclick={() => (showAllSongs = !showAllSongs)}
+						class="mt-4 flex items-center gap-1 font-semibold text-primary"
+					>
+						{#if showAllSongs}
+							Show less
+							<ChevronUp class="size-4" />
+						{:else}
+							Show all {songCount} songs
+							<ChevronDown class="size-4" />
+						{/if}
+					</button>
+				{/if}
+				<a
+					href={concert.setlistUrl ?? 'https://www.setlist.fm'}
+					target="_blank"
+					rel="noreferrer"
+					class="mt-2 flex items-center gap-1 text-sm text-muted-foreground"
+				>
+					Setlist from setlist.fm
+					<ExternalLink class="size-3.5" />
+				</a>
 			{/if}
-			<a
-				href={concert.setlistUrl ?? 'https://www.setlist.fm'}
-				target="_blank"
-				rel="noreferrer"
-				class="mt-2 flex items-center gap-1 text-sm text-muted-foreground"
-			>
-				Setlist from setlist.fm
-				<ExternalLink class="size-3.5" />
-			</a>
 		</section>
 
 		<section class="mt-8">
@@ -243,6 +500,18 @@
 			{:else}
 				<img src={placeholderTicket} alt="Example ticket" class="w-full rounded-xl" />
 			{/if}
+		</section>
+
+		<section class="mt-8">
+			<Button
+				onclick={handleDelete}
+				disabled={deleting}
+				aria-label="Delete Concert"
+				size="lg"
+				class="h-11 w-full flex-1"
+			>
+				{deleting ? 'Deleting...' : 'Delete Concert'}
+			</Button>
 		</section>
 	</main>
 </div>
