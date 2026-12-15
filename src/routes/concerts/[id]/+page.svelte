@@ -7,35 +7,26 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
 
-	const placeholderSongCount = 21;
-	const placeholderMainSet = [
-		{ number: 1, name: 'Summer' },
-		{ number: 2, name: 'Feel So Close' },
-		{ number: 3, name: 'Blame' },
-		{ number: 4, name: 'How Deep Is Your Love' },
-		{ number: 5, name: 'Slide' },
-		{ number: 6, name: 'This Is What You Came For' },
-		{ number: 7, name: 'Outside' },
-		{ number: 8, name: 'Sweet Nothing' },
-		{ number: 9, name: 'I Need Your Love' },
-		{ number: 10, name: 'Under Control' },
-		{ number: 11, name: 'Promises' },
-		{ number: 12, name: 'Giant' },
-		{ number: 13, name: 'Miracle' },
-		{ number: 14, name: 'Thinking About You' },
-		{ number: 15, name: 'Feels' },
-		{ number: 16, name: 'Rollin' },
-		{ number: 17, name: 'Desire' },
-		{ number: 18, name: 'Potion' },
-		{ number: 19, name: 'Bounce' }
-	];
-	const placeholderEncore = [
-		{ number: 20, name: 'We Found Love' },
-		{ number: 21, name: 'One Kiss' }
-	];
-
 	let { data } = $props();
 	let concert = $derived(data.concert);
+
+	// number songs across all sets so the encore keeps counting up
+	let numberedSets = $derived.by(() => {
+		let n = 0;
+		return concert.sets.map((set) => ({
+			label: setLabel(set),
+			songs: set.songs.map((song) => ({ number: ++n, name: song.name }))
+		}));
+	});
+	let songCount = $derived(concert.sets.reduce((total, set) => total + set.songs.length, 0));
+
+	// setlist.fm leaves most set names blank, encores just have a number
+	function setLabel(set: { name: string; encore: number }) {
+		if (set.name) return set.name.toUpperCase();
+		if (set.encore > 1) return 'ENCORE ' + set.encore;
+		if (set.encore === 1) return 'ENCORE';
+		return '';
+	}
 	let copied = $state(false);
 	let showAllSongs = $state(false);
 
@@ -104,10 +95,10 @@
 	}
 </script>
 
-<div class="mx-auto max-w-md">
-	<div class="relative h-72">
+<div>
+	<div class={['relative h-72', concert.photoUrls.length > 0 && 'md:h-96']}>
 		{#if concert.photoUrls.length > 0}
-			<img src={concert.photoUrls[0]} alt="" class="h-full w-full object-cover" />
+			<img src={concert.photoUrls[0]} alt="" class="absolute inset-0 h-full w-full object-cover" />
 			<div
 				class="absolute inset-0 bg-linear-to-b from-black/40 via-transparent to-background"
 			></div>
@@ -115,19 +106,20 @@
 			<div class="absolute inset-0 bg-linear-to-b from-primary/30 to-background"></div>
 		{/if}
 
-		<a
-			href={resolve('/concerts')}
-			aria-label="Back to concerts"
-			class="absolute top-4 left-4 flex size-10 items-center justify-center rounded-full bg-black/40"
-		>
-			<ChevronLeft class="size-6" />
-		</a>
-		<button class="absolute top-4 right-4 rounded-full bg-black/40 px-4 py-2 text-sm font-semibold">
-			Edit
-		</button>
+		<!-- the photo fills the whole screen, but the buttons stay lined up with the text below -->
+		<div class="relative mx-auto flex max-w-md items-center justify-between p-4">
+			<a
+				href={resolve('/concerts')}
+				aria-label="Back to concerts"
+				class="flex size-10 items-center justify-center rounded-full bg-black/40"
+			>
+				<ChevronLeft class="size-6" />
+			</a>
+			<button class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold">Edit</button>
+		</div>
 	</div>
 
-	<main class="relative -mt-16 px-5 pb-28">
+	<main class="relative mx-auto -mt-16 max-w-md px-5 pb-28">
 		<p class="text-sm font-semibold text-primary">{formatConcertDate(concert.date)}</p>
 		<h1 class="mt-1 font-display text-5xl">{concert.artist}</h1>
 		<p class="mt-2 flex items-center gap-1 text-muted-foreground">
@@ -159,46 +151,46 @@
 		<section class="mt-8">
 			<div class="mb-3 flex items-baseline justify-between">
 				<h2 class="text-2xl font-bold">Setlist</h2>
-				<span class="text-muted-foreground">{placeholderSongCount} songs</span>
+				{#if songCount > 0}
+					<span class="text-muted-foreground">{songCount} songs</span>
+				{/if}
 			</div>
 
-			<ol>
-				{#each placeholderMainSet as song (song.number)}
-					{#if showAllSongs || song.number <= 5}
-						<li class="flex gap-4 border-b border-border py-3">
-							<span class="w-6 text-right text-muted-foreground">{song.number}</span>
-							<span>{song.name}</span>
-						</li>
-					{/if}
-				{/each}
-			</ol>
-
-			{#if showAllSongs}
-				<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">ENCORE</p>
+			{#each numberedSets as set, i (i)}
+				<!-- only the first 5 songs show until you expand, so later set headings wait too -->
+				{#if set.label && (showAllSongs || (set.songs[0]?.number ?? 0) <= 5)}
+					<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">{set.label}</p>
+				{/if}
 				<ol>
-					{#each placeholderEncore as song (song.number)}
-						<li class="flex gap-4 border-b border-border py-3">
-							<span class="w-6 text-right text-muted-foreground">{song.number}</span>
-							<span>{song.name}</span>
-						</li>
+					{#each set.songs as song (song.number)}
+						{#if showAllSongs || song.number <= 5}
+							<li class="flex gap-4 border-b border-border py-3">
+								<span class="w-6 text-right text-muted-foreground">{song.number}</span>
+								<span>{song.name}</span>
+							</li>
+						{/if}
 					{/each}
 				</ol>
-			{/if}
+			{:else}
+				<p class="text-muted-foreground">No setlist saved for this show.</p>
+			{/each}
 
-			<button
-				onclick={() => (showAllSongs = !showAllSongs)}
-				class="mt-4 flex items-center gap-1 font-semibold text-primary"
-			>
-				{#if showAllSongs}
-					Show less
-					<ChevronUp class="size-4" />
-				{:else}
-					Show all {placeholderSongCount} songs
-					<ChevronDown class="size-4" />
-				{/if}
-			</button>
+			{#if songCount > 5}
+				<button
+					onclick={() => (showAllSongs = !showAllSongs)}
+					class="mt-4 flex items-center gap-1 font-semibold text-primary"
+				>
+					{#if showAllSongs}
+						Show less
+						<ChevronUp class="size-4" />
+					{:else}
+						Show all {songCount} songs
+						<ChevronDown class="size-4" />
+					{/if}
+				</button>
+			{/if}
 			<a
-				href="https://www.setlist.fm"
+				href={concert.setlistUrl ?? 'https://www.setlist.fm'}
 				target="_blank"
 				rel="noreferrer"
 				class="mt-2 flex items-center gap-1 text-sm text-muted-foreground"

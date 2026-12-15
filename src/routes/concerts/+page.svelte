@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Plus, Ticket, User } from '@lucide/svelte';
+	import { Ticket, User } from '@lucide/svelte';
 	import { authClient } from '#lib/auth-client.ts';
-	import AddConcertDrawer from '#lib/components/AddConcertDrawer.svelte';
 	import ConcertCard from '#lib/components/ConcertCard.svelte';
+	import NavBar from '#lib/components/NavBar.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { ConcertSummary } from '#lib/types.ts';
 
@@ -88,12 +88,4 @@
 	{/each}
 </main>
 
-<button
-	onclick={() => (addDrawerOpen = true)}
-	aria-label="Add a concert"
-	class="fixed bottom-6 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"
->
-	<Plus class="size-7" />
-</button>
-
-<AddConcertDrawer bind:open={addDrawerOpen} />
+<NavBar bind:addDrawerOpen />

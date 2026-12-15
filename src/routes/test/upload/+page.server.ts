@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { concerts } from '#lib/server/concerts.ts';
+import { concerts, noSetlist } from '#lib/server/concerts.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -29,6 +29,7 @@ export const actions: Actions = {
 			date: now.toISOString().slice(0, 10),
 			ticketImageKey: null,
 			photos: [],
+			setlist: noSetlist(),
 			createdAt: now,
 			updatedAt: now
 		});
