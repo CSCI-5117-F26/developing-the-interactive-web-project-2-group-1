@@ -1,11 +1,12 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Ticket, User } from '@lucide/svelte';
+	import { ArrowRightIcon, SignOutIcon, TicketIcon, UserIcon } from 'phosphor-svelte';
 	import { authClient } from '#lib/auth-client.ts';
 	import ConcertCard from '#lib/components/ConcertCard.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { ConcertSummary } from '#lib/types.ts';
 
 	let { data } = $props();
@@ -42,14 +43,20 @@
 <main class="relative mx-auto max-w-md px-5 pt-12 pb-28">
 	<header class="mb-6 flex items-center justify-between">
 		<h1 class="font-display text-5xl">Concerts</h1>
-		<button
-			onclick={logOut}
-			aria-label="Log out"
-			title="Log out"
-			class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground"
-		>
-			<User class="size-5" />
-		</button>
+		<DropdownMenu.Root>
+			<DropdownMenu.Trigger
+				aria-label="Menu"
+				class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground"
+			>
+				<UserIcon class="size-5" />
+			</DropdownMenu.Trigger>
+			<DropdownMenu.Content align="end" class="w-56">
+				<DropdownMenu.Item onSelect={logOut}>
+					<SignOutIcon />
+					Log out
+				</DropdownMenu.Item>
+			</DropdownMenu.Content>
+		</DropdownMenu.Root>
 	</header>
 
 	{#if data.concerts.length === 0}
@@ -57,7 +64,7 @@
 			<div
 				class="mb-6 flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
 			>
-				<Ticket class="size-10" />
+				<TicketIcon class="size-10" />
 			</div>
 			<h2 class="text-2xl font-bold">No concerts yet</h2>
 			<p class="mt-2 max-w-xs text-muted-foreground">
@@ -74,10 +81,14 @@
 			<div class="mb-3 flex items-center gap-3">
 				<h2 class="text-2xl font-bold">{group.year}</h2>
 				<div class="h-px flex-1 bg-border"></div>
-				<span class="text-muted-foreground">
+				<button
+					aria-label="Share your {group.year} tour poster"
+					class="flex items-center gap-1 text-muted-foreground"
+				>
 					{group.concerts.length}
-					{group.concerts.length === 1 ? 'concert' : 'concerts'}
-				</span>
+					{group.concerts.length === 1 ? 'Show' : 'Shows'}
+					<ArrowRightIcon class="size-4" />
+				</button>
 			</div>
 			<div class="flex flex-col gap-3">
 				{#each group.concerts as concert (concert.id)}

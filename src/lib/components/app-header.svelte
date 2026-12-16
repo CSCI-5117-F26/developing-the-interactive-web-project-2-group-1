@@ -2,7 +2,7 @@
 	// shared header for the inner pages: back arrow on the left, title in the middle.
 	// anyone can use this on their page so the app looks the same everywhere
 	import type { Snippet } from 'svelte';
-	import { ChevronLeft } from '@lucide/svelte';
+	import { CaretLeftIcon } from 'phosphor-svelte';
 
 	let {
 		title,
@@ -24,7 +24,7 @@
 			aria-label="Back"
 			class="absolute left-0 flex size-11 items-center justify-center rounded-full text-foreground hover:bg-muted"
 		>
-			<ChevronLeft class="size-6" />
+			<CaretLeftIcon class="size-6" />
 		</button>
 	{:else if backHref}
 		<!-- pages pass backHref in already run through resolve(), lint just can't tell -->
@@ -34,7 +34,7 @@
 			aria-label="Back"
 			class="absolute left-0 flex size-11 items-center justify-center rounded-full text-foreground hover:bg-muted"
 		>
-			<ChevronLeft class="size-6" />
+			<CaretLeftIcon class="size-6" />
 		</a>
 		<!-- eslint-enable svelte/no-navigation-without-resolve -->
 	{/if}

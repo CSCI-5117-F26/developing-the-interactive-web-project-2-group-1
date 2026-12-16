@@ -2,18 +2,18 @@
 	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
-		ArrowDown,
-		ArrowUp,
-		Check,
-		ChevronDown,
-		ChevronLeft,
-		ChevronUp,
-		ExternalLink,
-		MapPin,
-		Plus,
-		Trash2,
-		X
-	} from '@lucide/svelte';
+		ArrowDownIcon,
+		ArrowSquareOutIcon,
+		ArrowUpIcon,
+		CaretDownIcon,
+		CaretLeftIcon,
+		CaretUpIcon,
+		CheckIcon,
+		MapPinIcon,
+		PlusIcon,
+		TrashIcon,
+		XIcon
+	} from 'phosphor-svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -181,7 +181,7 @@
 		for (let i = 0; i < setIndex; i++) n += draft[i].songs.length;
 		return n + songIndex + 1;
 	}
-		// ---- adding songs ----
+	// ---- adding songs ----
 	let addingSong = $state(false);
 	let newSongName = $state('');
 
@@ -220,7 +220,7 @@
 	}
 
 	async function saveEdits() {
-		addSong(); 
+		addSong();
 		stopAddingSong();
 		saving = true;
 		saveError = '';
@@ -254,7 +254,7 @@
 				aria-label="Back to concerts"
 				class="flex size-10 items-center justify-center rounded-full bg-black/40 transition-colors hover:bg-black/60 active:bg-black/70"
 			>
-				<ChevronLeft class="size-6" />
+				<CaretLeftIcon class="size-6" />
 			</a>
 			<button
 				onclick={editing ? cancelEditing : startEditing}
@@ -269,7 +269,7 @@
 		<p class="text-sm font-semibold text-primary">{formatConcertDate(concert.date)}</p>
 		<h1 class="mt-1 font-display text-5xl">{concert.artist}</h1>
 		<p class="mt-2 flex items-center gap-1 text-muted-foreground">
-			<MapPin class="size-4 shrink-0" />
+			<MapPinIcon class="size-4 shrink-0" />
 			{concert.venue} · {concert.city}
 		</p>
 
@@ -320,7 +320,7 @@
 									aria-label={'Remove ' + song.name}
 									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground/50 transition-colors hover:text-destructive active:text-destructive"
 								>
-									<Trash2 class="size-4" />
+									<TrashIcon class="size-4" />
 								</button>
 								<span class="w-6 text-right text-muted-foreground">
 									{songNumber(setIndex, songIndex)}
@@ -332,7 +332,7 @@
 									aria-label={'Move ' + song.name + ' up'}
 									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
 								>
-									<ArrowUp class="size-4" />
+									<ArrowUpIcon class="size-4" />
 								</button>
 								<button
 									onclick={() => moveSong(setIndex, songIndex, 1)}
@@ -340,7 +340,7 @@
 									aria-label={'Move ' + song.name + ' down'}
 									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
 								>
-									<ArrowDown class="size-4" />
+									<ArrowDownIcon class="size-4" />
 								</button>
 							</li>
 						{/each}
@@ -349,7 +349,8 @@
 
 				{#if addingSong}
 					<div class="flex items-center gap-2 border-b border-border py-2">
-						<span class="size-9 shrink-0"></span> <!-- empty spot so it lines up with the trash cans -->
+						<span class="size-9 shrink-0"></span>
+						<!-- empty spot so it lines up with the trash cans -->
 						<span class="w-6 text-right text-muted-foreground">{draftCount + 1}</span>
 						<input
 							use:focusOnMount
@@ -366,14 +367,14 @@
 							aria-label="Add song"
 							class="flex size-9 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-white/10 disabled:opacity-30"
 						>
-							<Check class="size-4" />
+							<CheckIcon class="size-4" />
 						</button>
 						<button
 							onclick={stopAddingSong}
 							aria-label="Stop adding songs"
 							class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
 						>
-							<X class="size-4" />
+							<XIcon class="size-4" />
 						</button>
 					</div>
 				{:else}
@@ -381,7 +382,9 @@
 						onclick={startAddingSong}
 						class="flex w-full items-center gap-2 border-b border-border py-2 text-muted-foreground transition-colors hover:text-foreground"
 					>
-						<span class="flex size-9 shrink-0 items-center justify-center"><Plus class="size-4" /></span>
+						<span class="flex size-9 shrink-0 items-center justify-center">
+							<PlusIcon class="size-4" />
+						</span>
 						<span>Add a song</span>
 					</button>
 				{/if}
@@ -438,10 +441,10 @@
 					>
 						{#if showAllSongs}
 							Show less
-							<ChevronUp class="size-4" />
+							<CaretUpIcon class="size-4" />
 						{:else}
 							Show all {songCount} songs
-							<ChevronDown class="size-4" />
+							<CaretDownIcon class="size-4" />
 						{/if}
 					</button>
 				{/if}
@@ -452,7 +455,7 @@
 					class="mt-2 flex items-center gap-1 text-sm text-muted-foreground"
 				>
 					Setlist from setlist.fm
-					<ExternalLink class="size-3.5" />
+					<ArrowSquareOutIcon class="size-3.5" />
 				</a>
 			{/if}
 		</section>
@@ -479,7 +482,7 @@
 					aria-label="Add photos"
 					class="flex aspect-square items-center justify-center rounded-xl border-2 border-dashed border-border text-muted-foreground"
 				>
-					<Plus class="size-6" />
+					<PlusIcon class="size-6" />
 				</button>
 			</div>
 
