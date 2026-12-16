@@ -6,7 +6,6 @@ const FILES = {
 	titlePaper: 'title-paper-warm.png',
 	setlistPaper: 'setlist-paper-warm.png',
 	setlistPaperShort: 'setlist-paper-short-warm.png',
-	frames1: 'frames-1-warm.png',
 	tape: 'tape-warm.png',
 	underline: 'underline-warm.png',
 	iWasThere: 'i-was-there-warm.png'
@@ -24,6 +23,11 @@ export async function loadArt() {
 		})
 	);
 	return art;
+}
+
+// every number of photos has its own frames image, so only get the one that's needed
+export function loadFrames(photoCount: number) {
+	return loadImage(FOLDER + 'frames-' + photoCount + '-warm.png');
 }
 
 // gives back null if the image is missing, so everything else can still be drawn without it

@@ -2,40 +2,56 @@
 // photos go on first and show through the holes
 type Slot = { x: number; y: number; width: number; height: number; tilt: number };
 
-// the hole in frames-1: where its middle is, its size, and how many degrees it's tilted
-const SLOT: Slot = { x: 539, y: 785, width: 552, height: 346, tilt: -2.5 };
+// the holes in frames-1, frames-2 and so on: where the middle is, the size, and how many degrees
+// it's tilted. the frames overlap a bit, and the first photo's frame is on top
+const SLOTS: Slot[][] = [
+	[{ x: 539, y: 785, width: 552, height: 346, tilt: -2.5 }],
+	[
+		{ x: 289, y: 779, width: 468, height: 330, tilt: -3 },
+		{ x: 789, y: 781, width: 468, height: 330, tilt: 2.5 }
+	],
+	[
+		{ x: 540, y: 779, width: 396, height: 346, tilt: -1.5 },
+		{ x: 205, y: 783, width: 318, height: 286, tilt: -5 },
+		{ x: 875, y: 787, width: 318, height: 286, tilt: 4.5 }
+	],
+	[
+		{ x: 177, y: 771, width: 272, height: 298, tilt: -4.5 },
+		{ x: 423, y: 793, width: 272, height: 298, tilt: 3 },
+		{ x: 661, y: 773, width: 272, height: 298, tilt: -2.5 },
+		{ x: 905, y: 789, width: 272, height: 298, tilt: 4.5 }
+	],
+	[
+		{ x: 540, y: 779, width: 356, height: 346, tilt: -1.5 },
+		{ x: 208, y: 688, width: 318, height: 171, tilt: -4 },
+		{ x: 872, y: 690, width: 318, height: 171, tilt: 3.5 },
+		{ x: 200, y: 886, width: 318, height: 171, tilt: 3 },
+		{ x: 880, y: 884, width: 318, height: 171, tilt: -3.5 }
+	],
+	[
+		{ x: 163, y: 779, width: 236, height: 338, tilt: -3 },
+		{ x: 917, y: 779, width: 236, height: 338, tilt: 3 },
+		{ x: 412, y: 688, width: 268, height: 171, tilt: 3 },
+		{ x: 670, y: 690, width: 268, height: 171, tilt: -3 },
+		{ x: 408, y: 884, width: 268, height: 171, tilt: -2.5 },
+		{ x: 672, y: 886, width: 268, height: 171, tilt: 2.5 }
+	]
+];
 // photos go a little way under the frame so there's never a gap at the edge
 const OVERLAP = 5;
 
-// where 2 or more photos go, between the two papers. just a plain grid for now
-const GRID = { left: 62, top: 608, width: 956, height: 364, gap: 12 };
-
 export function drawPhotos(ctx: CanvasRenderingContext2D, photos: HTMLImageElement[]) {
-	if (photos.length === 1) {
-		const width = SLOT.width + OVERLAP * 2;
-		const height = SLOT.height + OVERLAP * 2;
-		drawPhoto(ctx, photos[0], { ...SLOT, width, height });
-		return;
+	const slots = SLOTS[photos.length - 1];
+	// backwards, so the first one ends up on top
+	for (let i = photos.length - 1; i >= 0; i--) {
+		drawPhoto(ctx, photos[i], slots[i]);
 	}
-
-	// up to 3 go in one row, more than that go in two
-	const perRow = photos.length <= 3 ? photos.length : Math.ceil(photos.length / 2);
-	const rows = Math.ceil(photos.length / perRow);
-	const height = (GRID.height - GRID.gap * (rows - 1)) / rows;
-	photos.forEach((photo, i) => {
-		const row = Math.floor(i / perRow);
-		// with 5 photos the second row only has 2, so those are wider
-		const inRow = Math.min(perRow, photos.length - row * perRow);
-		const width = (GRID.width - GRID.gap * (inRow - 1)) / inRow;
-		const x = GRID.left + (i % perRow) * (width + GRID.gap) + width / 2;
-		const y = GRID.top + row * (height + GRID.gap) + height / 2;
-		drawPhoto(ctx, photo, { x, y, width, height, tilt: 0 });
-	});
 }
 
 // crops the photo to fill the slot, like object-fit: cover
 function drawPhoto(ctx: CanvasRenderingContext2D, photo: HTMLImageElement, slot: Slot) {
-	const { width, height } = slot;
+	const width = slot.width + OVERLAP * 2;
+	const height = slot.height + OVERLAP * 2;
 	const scale = Math.max(width / photo.width, height / photo.height);
 	const cropWidth = width / scale;
 	const cropHeight = height / scale;

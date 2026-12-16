@@ -58,7 +58,8 @@ export function drawStory(
 	canvas: HTMLCanvasElement,
 	concert: StoryConcert,
 	art: StoryArt,
-	photos: HTMLImageElement[]
+	photos: HTMLImageElement[],
+	frames: HTMLImageElement | null
 ) {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
@@ -76,8 +77,7 @@ export function drawStory(
 	layer(art.tape);
 	layer(art.underline);
 	if (photos.length > 0) drawPhotos(ctx, photos);
-	// only one photo has a frame so far
-	if (photos.length === 1) layer(art.frames1);
+	layer(frames);
 
 	type.draw('Field notes  /  Live archive', LEFT, KICKER_Y, KICKER, 22, ACCENT);
 	drawArtist(ctx, type, concert.artist);

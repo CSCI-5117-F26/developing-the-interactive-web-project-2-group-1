@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { ChevronLeft, Download } from '@lucide/svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { loadArt, loadImage, type StoryArt } from '#lib/story/art.ts';
+	import { loadArt, loadFrames, loadImage, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
 	import { writePicks } from '#lib/story/picks.ts';
 
@@ -12,6 +12,7 @@
 	let art = $state.raw<StoryArt>();
 	// undefined while they're loading
 	let photos = $state.raw<HTMLImageElement[]>();
+	let frames = $state.raw<HTMLImageElement | null>(null);
 	let photoError = $state('');
 	let drawn = $state(false);
 	let saveError = $state('');
@@ -32,9 +33,11 @@
 					resolve('/concerts/[id]/photos/[number]', { id: data.id, number: String(number) })
 				)
 			)
-		).then((images) => {
-			photos = images.filter((image) => image !== null);
-			const missing = images.length - photos.length;
+		).then(async (images) => {
+			const loaded = images.filter((image) => image !== null);
+			if (loaded.length > 0) frames = await loadFrames(loaded.length);
+			photos = loaded;
+			const missing = images.length - loaded.length;
 			if (missing > 0) {
 				photoError = `Couldn't load ${missing} of your photos, so the image doesn't have ${missing === 1 ? 'it' : 'them'}`;
 			}
@@ -43,7 +46,7 @@
 
 	$effect(() => {
 		if (canvas && fontsReady && art && photos) {
-			drawStory(canvas, data.concert, art, photos);
+			drawStory(canvas, data.concert, art, photos, frames);
 			drawn = true;
 		}
 	});
