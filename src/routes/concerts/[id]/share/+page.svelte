@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { CaretLeftIcon, DownloadSimpleIcon } from 'phosphor-svelte';
+	import { CaretLeftIcon, DownloadSimpleIcon, ShareNetworkIcon } from 'phosphor-svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { loadArt, loadImage, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
@@ -19,6 +19,7 @@
 	let photoError = $state('');
 	let drawn = $state(false);
 	let saveError = $state('');
+	let canShare = $state(false);
 
 	// swaps it with the main photo so the other ones stay where they are
 	function makeMain(photo: PickedPhoto) {
@@ -68,24 +69,46 @@
 		}
 	});
 
-	async function save() {
-		if (!canvas) return;
-		saveError = '';
+	// the share menu is only for phones. some laptops have one too, but saving is easier there
+	$effect(() => {
+		const files = [new File([], 'test.png', { type: 'image/png' })];
+		canShare = matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files });
+	});
 
+	async function makeFile() {
+		saveError = '';
 		const blob = await new Promise<Blob | null>((done) => canvas!.toBlob(done, 'image/png'));
 		if (!blob) {
-			saveError = "Couldn't save the image, try again";
+			saveError = "Couldn't make the image, try again";
 			return;
 		}
-
 		// file names can't have these characters, and bands like AC/DC do
 		const artist = data.concert.artist.replace(/[\\/:*?"<>|]/g, '-');
+		return new File([blob], artist + ' ' + data.concert.date + '.png', { type: 'image/png' });
+	}
+
+	async function save() {
+		const file = await makeFile();
+		if (!file) return;
 		const link = document.createElement('a');
-		link.href = URL.createObjectURL(blob);
-		link.download = artist + ' ' + data.concert.date + '.png';
+		link.href = URL.createObjectURL(file);
+		link.download = file.name;
 		link.click();
 		// Safari needs a bit of time to start the download before the link goes away
 		setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+	}
+
+	async function share() {
+		const file = await makeFile();
+		if (!file) return;
+		try {
+			await navigator.share({ files: [file] });
+		} catch (error) {
+			// closing the menu without picking anything counts as an error too
+			if ((error as Error).name !== 'AbortError') {
+				saveError = "Couldn't open the share menu, try saving the image instead";
+			}
+		}
 	}
 </script>
 
@@ -103,15 +126,32 @@
 				{ id: data.id }
 			)}
 			aria-label="Back to concert"
-			class="flex size-10 items-center justify-center rounded-full bg-card"
+			class="flex size-10 shrink-0 items-center justify-center rounded-full bg-card"
 		>
 			<CaretLeftIcon class="size-6" />
 		</a>
 		<h1 class="text-2xl font-bold">Share your night</h1>
-		<Button onclick={save} disabled={!drawn} size="lg" class="ml-auto h-10 px-4">
-			<DownloadSimpleIcon />
-			Save
-		</Button>
+		<div class="ml-auto flex gap-2">
+			{#if canShare}
+				<Button
+					onclick={save}
+					disabled={!drawn}
+					variant="outline"
+					aria-label="Save"
+					class="size-10"
+				>
+					<DownloadSimpleIcon />
+				</Button>
+				<Button onclick={share} disabled={!drawn} aria-label="Share" class="size-10">
+					<ShareNetworkIcon />
+				</Button>
+			{:else}
+				<Button onclick={save} disabled={!drawn} size="lg" class="h-10 px-4">
+					<DownloadSimpleIcon />
+					Save
+				</Button>
+			{/if}
+		</div>
 	</div>
 
 	{#if saveError}
