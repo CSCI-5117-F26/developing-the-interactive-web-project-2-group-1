@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { concerts } from '#lib/server/concerts.ts';
+import { readPicks } from '#lib/story/picks.ts';
 import type { StorySet } from '#lib/story/types.ts';
 
 // the main set doesn't need a heading, and a first encore is just "ENCORE"
@@ -11,7 +12,7 @@ function setLabel(set: { name: string; encore: number }) {
 	return set.name.toUpperCase();
 }
 
-export async function load({ locals, params }) {
+export async function load({ locals, params, url }) {
 	if (!locals.user) {
 		redirect(303, '/login');
 	}
@@ -40,7 +41,7 @@ export async function load({ locals, params }) {
 
 	return {
 		id: concert._id.toString(),
-		hasPhoto: concert.photos.length > 0,
+		picked: readPicks(url, concert.photos.length),
 		concert: {
 			artist: concert.artist.name,
 			venue: concert.venue.name,

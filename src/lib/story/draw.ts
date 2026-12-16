@@ -5,7 +5,7 @@ import '@fontsource/ibm-plex-mono/700.css';
 import '@fontsource/permanent-marker/400.css';
 import { formatConcertDate } from '#lib/dates.ts';
 import type { StoryArt } from '#lib/story/art.ts';
-import { drawPhoto } from '#lib/story/photos.ts';
+import { drawPhotos } from '#lib/story/photos.ts';
 import { Typesetter, type Font } from '#lib/story/text.ts';
 import type { StoryConcert, StorySet } from '#lib/story/types.ts';
 
@@ -58,7 +58,7 @@ export function drawStory(
 	canvas: HTMLCanvasElement,
 	concert: StoryConcert,
 	art: StoryArt,
-	photo: HTMLImageElement | null
+	photos: HTMLImageElement[]
 ) {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
@@ -72,18 +72,17 @@ export function drawStory(
 	};
 	layer(art.background);
 	layer(art.titlePaper);
-	layer(photo ? art.setlistPaperShort : art.setlistPaper);
+	layer(photos.length > 0 ? art.setlistPaperShort : art.setlistPaper);
 	layer(art.tape);
 	layer(art.underline);
-	if (photo) {
-		drawPhoto(ctx, photo);
-		layer(art.frames1);
-	}
+	if (photos.length > 0) drawPhotos(ctx, photos);
+	// only one photo has a frame so far
+	if (photos.length === 1) layer(art.frames1);
 
 	type.draw('Field notes  /  Live archive', LEFT, KICKER_Y, KICKER, 22, ACCENT);
 	drawArtist(ctx, type, concert.artist);
 	drawPlaceAndDate(type, concert);
-	drawSetlist(type, concert.sets, photo ? SHORT_LIST : TALL_LIST);
+	drawSetlist(type, concert.sets, photos.length > 0 ? SHORT_LIST : TALL_LIST);
 
 	// the ring only goes on if no songs are in the way
 	const covered = type.boxes.some(

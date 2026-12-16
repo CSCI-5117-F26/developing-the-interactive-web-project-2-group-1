@@ -4,13 +4,14 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { loadArt, loadImage, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
+	import { writePicks } from '#lib/story/picks.ts';
 
 	let { data } = $props();
 	let canvas = $state<HTMLCanvasElement>();
 	let fontsReady = $state(false);
 	let art = $state.raw<StoryArt>();
-	// undefined while it's loading, null if there isn't one
-	let photo = $state.raw<HTMLImageElement | null>();
+	// undefined while they're loading
+	let photos = $state.raw<HTMLImageElement[]>();
 	let photoError = $state('');
 	let drawn = $state(false);
 	let saveError = $state('');
@@ -25,22 +26,24 @@
 	});
 
 	$effect(() => {
-		if (!data.hasPhoto) {
-			photo = null;
-			return;
-		}
-		// just the first photo for now
-		loadImage(resolve('/concerts/[id]/photos/[number]', { id: data.id, number: '0' })).then(
-			(image) => {
-				photo = image;
-				if (!image) photoError = "Couldn't load your photo, so it's not on the image";
+		Promise.all(
+			data.picked.map((number) =>
+				loadImage(
+					resolve('/concerts/[id]/photos/[number]', { id: data.id, number: String(number) })
+				)
+			)
+		).then((images) => {
+			photos = images.filter((image) => image !== null);
+			const missing = images.length - photos.length;
+			if (missing > 0) {
+				photoError = `Couldn't load ${missing} of your photos, so the image doesn't have ${missing === 1 ? 'it' : 'them'}`;
 			}
-		);
+		});
 	});
 
 	$effect(() => {
-		if (canvas && fontsReady && art && photo !== undefined) {
-			drawStory(canvas, data.concert, art, photo);
+		if (canvas && fontsReady && art && photos) {
+			drawStory(canvas, data.concert, art, photos);
 			drawn = true;
 		}
 	});
@@ -75,7 +78,7 @@
 <main class="relative mx-auto max-w-md px-5 pt-4 pb-10">
 	<div class="mb-5 flex items-center gap-3">
 		<a
-			href={resolve('/concerts/[id]', { id: data.id })}
+			href={resolve(`/concerts/[id]${writePicks(data.picked)}`, { id: data.id })}
 			aria-label="Back to concert"
 			class="flex size-10 items-center justify-center rounded-full bg-card"
 		>

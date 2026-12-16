@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll, snapshot } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
 		ArrowDown,
@@ -15,6 +15,7 @@
 		X
 	} from '@lucide/svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
+	import { MAX_PHOTOS, writePicks } from '#lib/story/picks.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
@@ -70,6 +71,25 @@
 		uploading = false;
 		fileInput.value = '';
 		await invalidateAll();
+	}
+
+	// which photos go on the share image, by their spot in the list
+	// svelte-ignore state_referenced_locally
+	let picked = $state(data.picked);
+	// keeps them if you refresh or use the browser's back button
+	snapshot({ capture: () => $state.snapshot(picked), restore: (saved) => (picked = saved) });
+
+	function togglePhoto(i: number) {
+		if (picked.includes(i)) {
+			picked = picked.filter((other) => other !== i);
+		} else if (picked.length < MAX_PHOTOS) {
+			picked = [...picked, i].sort((a, b) => a - b);
+		}
+	}
+
+	function shareText(count: number) {
+		if (count === 0) return 'Share';
+		return 'Share with ' + count + (count === 1 ? ' photo' : ' photos');
 	}
 
 	let listening = $state(false);
@@ -265,12 +285,12 @@
 				{listening ? 'Loading…' : 'Listen'}
 			</Button>
 			<Button
-				href={resolve('/concerts/[id]/share', { id: concert.id })}
+				href={resolve(`/concerts/[id]/share${writePicks(picked)}`, { id: concert.id })}
 				variant="outline"
 				size="lg"
 				class="h-11 flex-1"
 			>
-				Share
+				{shareText(picked.length)}
 			</Button>
 		</div>
 		{#if listenError}
@@ -450,9 +470,32 @@
 				<p class="mb-3 text-sm text-destructive">{uploadError}</p>
 			{/if}
 
+			{#if concert.photoUrls.length > 0}
+				<p class="mb-3 text-sm text-muted-foreground">
+					Tap up to {MAX_PHOTOS} photos to put on your share image
+				</p>
+			{/if}
+
 			<div class="grid grid-cols-3 gap-2">
-				{#each concert.photoUrls as url (url)}
-					<img src={url} alt="" class="aspect-square w-full rounded-xl object-cover" />
+				{#each concert.photoUrls as url, i (url)}
+					{@const isPicked = picked.includes(i)}
+					<button
+						onclick={() => togglePhoto(i)}
+						disabled={!isPicked && picked.length >= MAX_PHOTOS}
+						aria-pressed={isPicked}
+						aria-label="Share photo {i + 1}"
+						class="relative aspect-square overflow-hidden rounded-xl disabled:opacity-40"
+					>
+						<img src={url} alt="" class="h-full w-full object-cover" />
+						{#if isPicked}
+							<span class="absolute inset-0 rounded-xl border-3 border-primary"></span>
+							<span
+								class="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground"
+							>
+								<Check class="size-4" />
+							</span>
+						{/if}
+					</button>
 				{/each}
 				<button
 					onclick={pickPhotos}

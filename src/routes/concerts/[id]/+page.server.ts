@@ -2,8 +2,9 @@ import { error, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { PUBLIC_R2_URL } from '$app/env/public';
 import { concerts } from '#lib/server/concerts.ts';
+import { readPicks } from '#lib/story/picks.ts';
 
-export async function load({ locals, params }) {
+export async function load({ locals, params, url }) {
 	if (!locals.user) {
 		redirect(303, '/login');
 	}
@@ -37,6 +38,8 @@ export async function load({ locals, params }) {
 	});
 
 	return {
+		// the share page sends these back so you don't have to pick again
+		picked: readPicks(url, concert.photos.length),
 		concert: {
 			id: concert._id.toString(),
 			artist: concert.artist.name,
