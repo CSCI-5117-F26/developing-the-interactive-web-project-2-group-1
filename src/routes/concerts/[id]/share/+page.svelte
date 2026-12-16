@@ -122,15 +122,21 @@
 		<p class="mb-3 text-sm text-destructive">{photoError}</p>
 	{/if}
 
-	<div class="mb-4 flex flex-wrap gap-2">
+	<p class="mb-2 text-sm text-muted-foreground">
+		Style: <span class="text-foreground">{style.name}</span>
+	</p>
+	<div class="mb-4 grid grid-cols-6 gap-2">
 		{#each STYLES as option (option.name)}
-			<Button
+			<button
 				onclick={() => (style = option)}
-				variant={style === option ? 'default' : 'outline'}
 				aria-pressed={style === option}
+				aria-label={option.name}
+				class="overflow-hidden rounded-lg border-3 {style === option
+					? 'border-primary'
+					: 'border-transparent'}"
 			>
-				{option.name}
-			</Button>
+				<img src="{option.folder}preview.jpg" alt="" class="aspect-9/16 w-full object-cover" />
+			</button>
 		{/each}
 	</div>
 
