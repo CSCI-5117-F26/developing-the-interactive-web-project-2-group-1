@@ -1,3 +1,5 @@
+import type { Font } from '#lib/story/text.ts';
+
 // what the share image needs to know about a concert
 export type StoryConcert = {
 	artist: string;
@@ -11,3 +13,31 @@ export type StorySet = {
 	label: string; // like "ENCORE", blank for the main set
 	songs: string[];
 };
+
+// one look for the share image. all the art is the full 1080 x 1920, already in the right spot
+export type StoryStyle = {
+	name: string;
+	folder: string;
+	// stacked in order, behind the photos and text
+	layers: string[];
+	// used instead when there are photos, since the setlist gets less room
+	photoLayers: string[];
+	// goes on last, but only if no songs are in that spot
+	sticker?: { file: string; left: number; top: number; bottom: number };
+	// the sides of the text
+	left: number;
+	right: number;
+	ink: string;
+	accent: string;
+	// the artist's name. slant leans it to the right
+	titleFont: Font;
+	slant: number;
+	labelFont: Font;
+	kicker: string;
+	listTitle: string;
+	// where the photos go for 1 photo, 2 photos and so on
+	slots: Slot[][];
+};
+
+// a hole in a frames image: its middle, its size, and how many degrees it's tilted
+export type Slot = { x: number; y: number; width: number; height: number; tilt: number };

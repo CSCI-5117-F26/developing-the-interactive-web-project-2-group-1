@@ -2,20 +2,20 @@
 	import { resolve } from '$app/paths';
 	import { CaretLeftIcon, DownloadSimpleIcon } from 'phosphor-svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import { loadArt, loadFrames, loadImage, type StoryArt } from '#lib/story/art.ts';
+	import { loadArt, loadImage, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
 	import type { StoryPhoto } from '#lib/story/photos.ts';
 	import { writePicks } from '#lib/story/picks.ts';
+	import { STYLES } from '#lib/story/styles/index.ts';
 
 	let { data } = $props();
 	let canvas = $state<HTMLCanvasElement>();
-	let fontsReady = $state(false);
+	let style = $state.raw(STYLES[0]);
 	let art = $state.raw<StoryArt>();
 	type PickedPhoto = StoryPhoto & { number: number };
 	// the main photo is first. undefined while they're loading
 	let photos = $state<PickedPhoto[]>();
 	let editing = $state<PickedPhoto>();
-	let frames = $state.raw<HTMLImageElement | null>(null);
 	let photoError = $state('');
 	let drawn = $state(false);
 	let saveError = $state('');
@@ -28,12 +28,17 @@
 	}
 
 	$effect(() => {
-		// if a font doesn't load, still draw with whatever the browser has
-		loadStoryFonts(data.concert).finally(() => (fontsReady = true));
-	});
-
-	$effect(() => {
-		loadArt().then((images) => (art = images));
+		if (!photos) return;
+		let changed = false;
+		Promise.all([
+			loadArt(style, photos.length),
+			// if a font doesn't load, still draw with whatever the browser has
+			loadStoryFonts(style, data.concert).catch(() => {})
+		]).then(([images]) => {
+			// skip it if another style got picked while this one was loading
+			if (!changed) art = images;
+		});
+		return () => (changed = true);
 	});
 
 	$effect(() => {
@@ -43,12 +48,11 @@
 					resolve('/concerts/[id]/photos/[number]', { id: data.id, number: String(number) })
 				)
 			)
-		).then(async (images) => {
+		).then((images) => {
 			// everything starts cropped to the middle
 			const loaded = images.flatMap((image, i) =>
 				image ? [{ image, crop: 0.5, number: data.picked[i] }] : []
 			);
-			if (loaded.length > 0) frames = await loadFrames(loaded.length);
 			photos = loaded;
 			const missing = images.length - loaded.length;
 			if (missing > 0) {
@@ -58,8 +62,8 @@
 	});
 
 	$effect(() => {
-		if (canvas && fontsReady && art && photos) {
-			drawStory(canvas, data.concert, art, photos, frames);
+		if (canvas && art && photos) {
+			drawStory(canvas, data.concert, art, photos);
 			drawn = true;
 		}
 	});
@@ -117,6 +121,18 @@
 	{#if photoError}
 		<p class="mb-3 text-sm text-destructive">{photoError}</p>
 	{/if}
+
+	<div class="mb-4 flex flex-wrap gap-2">
+		{#each STYLES as option (option.name)}
+			<Button
+				onclick={() => (style = option)}
+				variant={style === option ? 'default' : 'outline'}
+				aria-pressed={style === option}
+			>
+				{option.name}
+			</Button>
+		{/each}
+	</div>
 
 	{#if photos && photos.length > 0}
 		<p class="mb-2 text-sm text-muted-foreground">Tap a photo to move its crop</p>

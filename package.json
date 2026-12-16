@@ -52,6 +52,7 @@
 		"@aws-sdk/client-s3": "^3.1171.0",
 		"@aws-sdk/s3-request-presigner": "^3.1171.0",
 		"@better-auth/mongo-adapter": "^1.7.29",
+		"@fontsource/barlow-condensed": "^5.3.1",
 		"@fontsource/ibm-plex-mono": "^5.3.2",
 		"@fontsource/permanent-marker": "^5.3.1",
 		"@google/genai": "^3.6.1",
