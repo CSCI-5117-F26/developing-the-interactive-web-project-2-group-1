@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { Compass, Plus, Ticket } from '@lucide/svelte';
+	import { CompassIcon, PlusIcon, TicketIcon } from 'phosphor-svelte';
 	import AddConcertDrawer from '#lib/components/AddConcertDrawer.svelte';
 
 	let { addDrawerOpen = $bindable(false) }: { addDrawerOpen?: boolean } = $props();
@@ -19,7 +19,7 @@
 				? 'font-semibold text-primary'
 				: 'font-medium text-muted-foreground'}"
 		>
-			<Ticket class="size-6" />
+			<TicketIcon class="size-6" weight={onConcerts ? 'fill' : 'regular'} />
 			Concerts
 		</a>
 
@@ -28,17 +28,18 @@
 			aria-label="Add a concert"
 			class="absolute -top-6 left-1/2 flex size-16 -translate-x-1/2 items-center justify-center rounded-full border-4 border-background bg-primary text-primary-foreground shadow-lg"
 		>
-			<Plus class="size-7" />
+			<PlusIcon class="size-7" />
 		</button>
 
 		<a
-			href={resolve('/concerts')} // Temporarily points to /concerts
+			href={resolve('/concerts')}
+			// Temporarily points to /concerts
 			aria-current={onDiscover ? 'page' : undefined}
 			class="flex w-20 flex-col items-center gap-1 text-xs {onDiscover
 				? 'font-semibold text-primary'
 				: 'font-medium text-muted-foreground'}"
 		>
-			<Compass class="size-6" />
+			<CompassIcon class="size-6" weight={onDiscover ? 'fill' : 'regular'} />
 			Discover
 		</a>
 	</div>
