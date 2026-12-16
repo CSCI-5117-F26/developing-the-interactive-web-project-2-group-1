@@ -1,6 +1,8 @@
-// finds pictures of an artist to put on the share image.
+// finds pictures of an artist for the share image, and for concerts that don't have any photos.
 // you can get a fanart.tv key at https://fanart.tv/get-an-api-key, Deezer doesn't need one
+import type { WithId } from 'mongodb';
 import { FANART_KEY } from '$app/env/private';
+import { concerts, type ConcertDoc } from '#lib/server/concerts.ts';
 
 const HOW_MANY = 3;
 
@@ -8,11 +10,29 @@ const HOW_MANY = 3;
 // it to us and fanart.tv uses it too
 export async function findArtistPhotos(name: string, mbid: string | null): Promise<string[]> {
 	const [fanart, deezer] = await Promise.all([fromFanart(mbid), fromDeezer(name)]);
+	// fanart.tv puts the most liked ones first
 	const [wide, square] = fanart;
 	// one of each kind first so they look different. album covers are only there to fill it up
 	return [wide[0], square[0], deezer.photo, ...wide.slice(1), ...square.slice(1), ...deezer.covers]
 		.filter((url) => url)
 		.slice(0, HOW_MANY);
+}
+
+// the picture for a concert without any photos. we save the link so it only gets looked up once
+export async function getArtistPhoto(concert: WithId<ConcertDoc>): Promise<string | null> {
+	if (concert.artistPhoto) return concert.artistPhoto;
+	const [photo] = await findArtistPhotos(concert.artist.name, concert.artist.mbid);
+	if (!photo) return null;
+	// if saving doesn't work we can still show it, it'll just get looked up again next time
+	await concerts
+		.updateOne({ _id: concert._id }, { $set: { artistPhoto: photo } })
+		.catch((error) => console.error("Couldn't save the artist photo", error));
+	return photo;
+}
+
+// both sites also have a small version of every picture, for the icons in the list
+export function smallPhoto(url: string) {
+	return url.replace('/fanart/', '/preview/').replace('1000x1000', '250x250');
 }
 
 async function fromFanart(mbid: string | null): Promise<string[][]> {

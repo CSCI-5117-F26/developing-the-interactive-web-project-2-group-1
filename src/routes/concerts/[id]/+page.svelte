@@ -24,6 +24,13 @@
 	let { data } = $props();
 	let concert = $derived(data.concert);
 
+	// the big picture at the top. it's the artist if they don't have any photos
+	let artistPhoto = $state<string | null>(null);
+	let topPhoto = $derived(concert.photoUrls[0] ?? artistPhoto);
+	$effect(() => {
+		data.artistPhoto?.then((url) => (artistPhoto = url));
+	});
+
 	// number songs across all sets so the encore keeps counting up
 	let numberedSets = $derived.by(() => {
 		let n = 0;
@@ -233,9 +240,17 @@
 </script>
 
 <div>
-	<div class={['relative h-72', concert.photoUrls.length > 0 && 'md:h-96']}>
-		{#if concert.photoUrls.length > 0}
-			<img src={concert.photoUrls[0]} alt="" class="absolute inset-0 h-full w-full object-cover" />
+	<div class={['relative h-72', topPhoto && 'md:h-96']}>
+		{#if topPhoto}
+			<!-- faces are usually near the top of artist photos, so don't crop that part off -->
+			<img
+				src={topPhoto}
+				alt=""
+				class={[
+					'absolute inset-0 h-full w-full object-cover',
+					concert.photoUrls.length === 0 && 'object-[50%_20%]'
+				]}
+			/>
 			<div
 				class="absolute inset-0 bg-linear-to-b from-black/40 via-transparent to-background"
 			></div>

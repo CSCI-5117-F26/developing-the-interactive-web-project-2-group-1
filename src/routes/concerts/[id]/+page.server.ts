@@ -1,6 +1,7 @@
 import { error, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { PUBLIC_R2_URL } from '$app/env/public';
+import { getArtistPhoto } from '#lib/server/artist-photos.ts';
 import { concerts } from '#lib/server/concerts.ts';
 import { readPicks } from '#lib/story/picks.ts';
 
@@ -40,6 +41,8 @@ export async function load({ locals, params, url }) {
 	return {
 		// the share page sends these back so you don't have to pick again
 		picked: readPicks(url, concert.photos.length),
+		// goes at the top if they don't have any photos. no await, so the page doesn't wait for it
+		artistPhoto: concert.photos.length === 0 ? getArtistPhoto(concert) : null,
 		concert: {
 			id: concert._id.toString(),
 			artist: concert.artist.name,

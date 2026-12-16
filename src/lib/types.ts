@@ -20,5 +20,6 @@ export type ConcertSummary = {
 	venue: string;
 	city: string;
 	date: string;
-	photoUrl: string | null;
+	// a promise if we're still looking for a picture of the artist
+	photoUrl: string | null | Promise<string | null>;
 };

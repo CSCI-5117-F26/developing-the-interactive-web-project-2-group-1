@@ -43,6 +43,7 @@ export type ConcertDoc = {
 	photos: ConcertPhoto[];
 	setlist: ConcertSetlist;
 	tmmShareLink?: string;
+	artistPhoto?: string; // link to a picture of the artist, shown if there are no photos
 	createdAt: Date;
 	updatedAt: Date;
 };
