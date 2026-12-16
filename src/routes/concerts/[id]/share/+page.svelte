@@ -1,21 +1,31 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ChevronLeft, Download } from '@lucide/svelte';
+	import { CaretLeftIcon, DownloadSimpleIcon } from 'phosphor-svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { loadArt, loadFrames, loadImage, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
+	import type { StoryPhoto } from '#lib/story/photos.ts';
 	import { writePicks } from '#lib/story/picks.ts';
 
 	let { data } = $props();
 	let canvas = $state<HTMLCanvasElement>();
 	let fontsReady = $state(false);
 	let art = $state.raw<StoryArt>();
-	// undefined while they're loading
-	let photos = $state.raw<HTMLImageElement[]>();
+	type PickedPhoto = StoryPhoto & { number: number };
+	// the main photo is first. undefined while they're loading
+	let photos = $state<PickedPhoto[]>();
+	let editing = $state<PickedPhoto>();
 	let frames = $state.raw<HTMLImageElement | null>(null);
 	let photoError = $state('');
 	let drawn = $state(false);
 	let saveError = $state('');
+
+	// swaps it with the main photo so the other ones stay where they are
+	function makeMain(photo: PickedPhoto) {
+		if (!photos) return;
+		photos[photos.indexOf(photo)] = photos[0];
+		photos[0] = photo;
+	}
 
 	$effect(() => {
 		// if a font doesn't load, still draw with whatever the browser has
@@ -34,7 +44,10 @@
 				)
 			)
 		).then(async (images) => {
-			const loaded = images.filter((image) => image !== null);
+			// everything starts cropped to the middle
+			const loaded = images.flatMap((image, i) =>
+				image ? [{ image, crop: 0.5, number: data.picked[i] }] : []
+			);
 			if (loaded.length > 0) frames = await loadFrames(loaded.length);
 			photos = loaded;
 			const missing = images.length - loaded.length;
@@ -81,15 +94,18 @@
 <main class="relative mx-auto max-w-md px-5 pt-4 pb-10">
 	<div class="mb-5 flex items-center gap-3">
 		<a
-			href={resolve(`/concerts/[id]${writePicks(data.picked)}`, { id: data.id })}
+			href={resolve(
+				`/concerts/[id]${writePicks(photos?.map((photo) => photo.number) ?? data.picked)}`,
+				{ id: data.id }
+			)}
 			aria-label="Back to concert"
 			class="flex size-10 items-center justify-center rounded-full bg-card"
 		>
-			<ChevronLeft class="size-6" />
+			<CaretLeftIcon class="size-6" />
 		</a>
 		<h1 class="text-2xl font-bold">Share your night</h1>
 		<Button onclick={save} disabled={!drawn} size="lg" class="ml-auto h-10 px-4">
-			<Download />
+			<DownloadSimpleIcon />
 			Save
 		</Button>
 	</div>
@@ -100,6 +116,41 @@
 
 	{#if photoError}
 		<p class="mb-3 text-sm text-destructive">{photoError}</p>
+	{/if}
+
+	{#if photos && photos.length > 0}
+		<p class="mb-2 text-sm text-muted-foreground">Tap a photo to move its crop</p>
+		<div class="mb-4 grid grid-cols-6 gap-2">
+			{#each photos as photo, i (photo.number)}
+				<button
+					onclick={() => (editing = photo)}
+					aria-pressed={editing === photo}
+					aria-label="Edit photo {i + 1}"
+					class="overflow-hidden rounded-lg border-3 {editing === photo
+						? 'border-primary'
+						: 'border-transparent'}"
+				>
+					<img src={photo.image.src} alt="" class="aspect-square w-full object-cover" />
+				</button>
+			{/each}
+		</div>
+
+		{#if editing}
+			<div class="mb-4 flex h-9 items-center gap-3">
+				<input
+					type="range"
+					min="0"
+					max="1"
+					step="0.01"
+					bind:value={editing.crop}
+					aria-label="Move the crop"
+					class="min-w-0 flex-1 accent-primary"
+				/>
+				{#if editing !== photos[0]}
+					<Button onclick={() => makeMain(editing!)} variant="outline">Make main</Button>
+				{/if}
+			</div>
+		{/if}
 	{/if}
 
 	<canvas

@@ -73,7 +73,7 @@
 		await invalidateAll();
 	}
 
-	// which photos go on the share image, by their spot in the list
+	// which photos go on the share image, by their spot in the list. the first one is the main photo
 	// svelte-ignore state_referenced_locally
 	let picked = $state(data.picked);
 	// keeps them if you refresh or use the browser's back button
@@ -83,7 +83,7 @@
 		if (picked.includes(i)) {
 			picked = picked.filter((other) => other !== i);
 		} else if (picked.length < MAX_PHOTOS) {
-			picked = [...picked, i].sort((a, b) => a - b);
+			picked = [...picked, i];
 		}
 	}
 
@@ -495,7 +495,7 @@
 							<span
 								class="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground"
 							>
-								<Check class="size-4" />
+								<CheckIcon class="size-4" />
 							</span>
 						{/if}
 					</button>

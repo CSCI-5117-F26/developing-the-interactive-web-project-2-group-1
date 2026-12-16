@@ -5,7 +5,7 @@ import '@fontsource/ibm-plex-mono/700.css';
 import '@fontsource/permanent-marker/400.css';
 import { formatConcertDate } from '#lib/dates.ts';
 import type { StoryArt } from '#lib/story/art.ts';
-import { drawPhotos } from '#lib/story/photos.ts';
+import { drawPhotos, type StoryPhoto } from '#lib/story/photos.ts';
 import { Typesetter, type Font } from '#lib/story/text.ts';
 import type { StoryConcert, StorySet } from '#lib/story/types.ts';
 
@@ -58,7 +58,7 @@ export function drawStory(
 	canvas: HTMLCanvasElement,
 	concert: StoryConcert,
 	art: StoryArt,
-	photos: HTMLImageElement[],
+	photos: StoryPhoto[],
 	frames: HTMLImageElement | null
 ) {
 	canvas.width = WIDTH;
