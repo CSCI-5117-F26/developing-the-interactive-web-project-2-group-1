@@ -36,6 +36,8 @@ export type StoryStyle = {
 	slant: number;
 	// a second copy of the name in this color, a bit off to the side
 	titleShadow?: string;
+	// used instead of ink for the name. 0 is the top of the letters and 1 is the bottom
+	titleGradient?: [number, string][];
 	// makes the user's photos only these two colors
 	photoInks?: { dark: string; light: string };
 	labelFont: Font;

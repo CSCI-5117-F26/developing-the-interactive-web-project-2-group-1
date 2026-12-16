@@ -114,7 +114,12 @@ function drawArtist(
 		if (style.titleShadow) {
 			type.draw(line, style.left + size * 0.045, y + size * 0.035, font, size, style.titleShadow);
 		}
-		type.draw(line, style.left, y, font, size, style.ink);
+		let fill: string | CanvasGradient = style.ink;
+		if (style.titleGradient) {
+			fill = ctx.createLinearGradient(0, y - type.ink(line, font, size).up, 0, y);
+			for (const [at, color] of style.titleGradient) fill.addColorStop(at, color);
+		}
+		type.draw(line, style.left, y, font, size, fill);
 		ctx.restore();
 	});
 }
