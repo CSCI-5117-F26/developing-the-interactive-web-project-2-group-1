@@ -50,7 +50,7 @@
 			>
 				<UserIcon class="size-5" />
 			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end" class="w-56">
+			<DropdownMenu.Content align="end">
 				<DropdownMenu.Item onSelect={logOut}>
 					<SignOutIcon />
 					Log out
