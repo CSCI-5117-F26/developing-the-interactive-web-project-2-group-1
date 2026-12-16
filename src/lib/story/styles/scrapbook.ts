@@ -25,6 +25,7 @@ export const scrapbook: StoryStyle = {
 	sticker: { file: 'i-was-there-warm.png', left: 750, top: 1360, bottom: 1520 },
 	left: 96,
 	right: 984,
+	paper: '#d8c19d',
 	ink: '#33281f',
 	accent: '#a5371f',
 	titleFont: MARKER,

@@ -26,8 +26,6 @@ const TALL_LIST: ListSpot = { titleY: 672, firstSongY: 726, lines: 20, tightLine
 // there's less room when a photo is on there
 const SHORT_LIST: ListSpot = { titleY: 1048, firstSongY: 1102, lines: 11, tightLines: 16 };
 const COLUMN_GAP = 40;
-// shows up if the background image doesn't load
-const PLAIN = '#d8c19d';
 
 const MONO: Font = { family: '"IBM Plex Mono"', weight: 700, upper: true };
 const KICKER: Font = { family: '"IBM Plex Mono"', weight: 600, spacing: 0.1, upper: true };
@@ -57,13 +55,13 @@ export function drawStory(
 	const type = new Typesetter(ctx);
 	const { style } = art;
 
-	ctx.fillStyle = PLAIN;
+	ctx.fillStyle = style.paper;
 	ctx.fillRect(0, 0, WIDTH, HEIGHT);
 	const layer = (image: HTMLImageElement | null) => {
 		if (image) ctx.drawImage(image, 0, 0, WIDTH, HEIGHT);
 	};
 	art.layers.forEach(layer);
-	if (photos.length > 0) drawPhotos(ctx, photos, style.slots[photos.length - 1]);
+	if (photos.length > 0) drawPhotos(ctx, photos, style);
 	layer(art.frames);
 
 	type.draw(style.kicker, style.left, KICKER_Y, KICKER, 22, style.accent);
@@ -113,6 +111,9 @@ function drawArtist(
 		const y = NAME_BOTTOM - height + ys[i];
 		ctx.save();
 		ctx.transform(1, 0, -style.slant, 1, y * style.slant, 0);
+		if (style.titleShadow) {
+			type.draw(line, style.left + size * 0.045, y + size * 0.035, font, size, style.titleShadow);
+		}
 		type.draw(line, style.left, y, font, size, style.ink);
 		ctx.restore();
 	});

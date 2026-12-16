@@ -27,11 +27,17 @@ export type StoryStyle = {
 	// the sides of the text
 	left: number;
 	right: number;
+	// shows up if the background image doesn't load
+	paper: string;
 	ink: string;
 	accent: string;
 	// the artist's name. slant leans it to the right
 	titleFont: Font;
 	slant: number;
+	// a second copy of the name in this color, a bit off to the side
+	titleShadow?: string;
+	// makes the user's photos only these two colors
+	photoInks?: { dark: string; light: string };
 	labelFont: Font;
 	kicker: string;
 	listTitle: string;

@@ -9,6 +9,7 @@ export const ticket: StoryStyle = {
 	photoLayers: ['background-warm.jpg'],
 	left: 108,
 	right: 972,
+	paper: '#fdc794',
 	ink: '#2f201a',
 	accent: '#a02f1d',
 	titleFont: { family: '"Barlow Condensed"', weight: 900, upper: true, leading: 0.86 },
