@@ -4,7 +4,13 @@ import type { StoryStyle } from '#lib/story/types.ts';
 
 // null means that image didn't load
 type Art = HTMLImageElement | null;
-export type StoryArt = { style: StoryStyle; layers: Art[]; frames: Art; sticker: Art };
+export type StoryArt = {
+	style: StoryStyle;
+	photoCount: number;
+	layers: Art[];
+	frames: Art;
+	sticker: Art;
+};
 
 // only gets the images that are needed for this many photos
 export async function loadArt(style: StoryStyle, photoCount: number): Promise<StoryArt> {
@@ -14,12 +20,14 @@ export async function loadArt(style: StoryStyle, photoCount: number): Promise<St
 		photoCount > 0 ? loadImage(style.folder + 'frames-' + photoCount + '-warm.png') : null,
 		style.sticker ? loadImage(style.folder + style.sticker.file) : null
 	]);
-	return { style, layers, frames, sticker };
+	return { style, photoCount, layers, frames, sticker };
 }
 
 // gives back null if the image is missing, so everything else can still be drawn without it
 export async function loadImage(url: string) {
 	const image = new Image();
+	// without this, the canvas can't be saved once it has an image from another site on it
+	image.crossOrigin = 'anonymous';
 	image.src = url;
 	try {
 		await image.decode();

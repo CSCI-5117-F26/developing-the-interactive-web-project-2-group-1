@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
+import { findArtistPhotos } from '#lib/server/artist-photos.ts';
 import { concerts } from '#lib/server/concerts.ts';
 import { readPicks } from '#lib/story/picks.ts';
 import type { StorySet } from '#lib/story/types.ts';
@@ -42,6 +43,9 @@ export async function load({ locals, params, url }) {
 	return {
 		id: concert._id.toString(),
 		picked: readPicks(url, concert.photos.length),
+		hasPhotos: concert.photos.length > 0,
+		// no await, so the page doesn't have to wait for these to show up
+		artistPhotos: findArtistPhotos(concert.artist.name, concert.artist.mbid),
 		concert: {
 			artist: concert.artist.name,
 			venue: concert.venue.name,
