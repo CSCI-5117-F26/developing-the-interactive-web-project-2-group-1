@@ -17,7 +17,6 @@
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
 	import { deleteConcert, getListenLink, updateSetlist, type EditableSet } from '#lib/concerts.ts';
 
 	let { data } = $props();
@@ -496,14 +495,12 @@
 			/>
 		</section>
 
-		<section class="mt-8">
-			<h2 class="mb-3 text-2xl font-bold">Your ticket</h2>
-			{#if concert.ticketUrl}
+		{#if concert.ticketUrl}
+			<section class="mt-8">
+				<h2 class="mb-3 text-2xl font-bold">Your ticket</h2>
 				<img src={concert.ticketUrl} alt="Your ticket" class="w-full rounded-xl" />
-			{:else}
-				<img src={placeholderTicket} alt="Example ticket" class="w-full rounded-xl" />
-			{/if}
-		</section>
+			</section>
+		{/if}
 
 		<section class="mt-8">
 			<Button
