@@ -9,7 +9,7 @@
 
 <section class="relative flex min-h-dvh flex-col pb-32">
 	<div class="relative flex flex-col justify-center bg-background/75 p-5 text-center">
-		<h1 class="text-4xl font-bold">Concert Journal</h1>
+		<h1 class="font-display text-6xl">Stubd</h1>
 		<p class="mt-4 text-lg">Your ticket to great memories</p>
 	</div>
 
