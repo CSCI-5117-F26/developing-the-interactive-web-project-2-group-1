@@ -4,7 +4,7 @@
 	import NavBar from '#lib/components/NavBar.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import RecommendedCard from '#lib/components/RecommendedCard.svelte';
-	import { sampleEvents } from '#lib/sample-events.ts';
+	import { placeholderEvents } from '#lib/placeholder-events.ts';
 
 	let { data } = $props();
 
@@ -71,7 +71,7 @@
 	<section class="mb-8">
 		<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
 		<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5">
-			{#each sampleEvents as event, i (i)}
+			{#each placeholderEvents as event, i (i)}
 				<RecommendedCard {event} />
 			{/each}
 		</div>
@@ -80,7 +80,7 @@
 	<section>
 		<h2 class="mb-3 text-xl font-bold">Coming to Minneapolis</h2>
 		<div class="flex flex-col gap-3">
-			{#each sampleEvents as event, i (i)}
+			{#each placeholderEvents as event, i (i)}
 				<EventRow {event} time="8 PM" />
 			{/each}
 		</div>
