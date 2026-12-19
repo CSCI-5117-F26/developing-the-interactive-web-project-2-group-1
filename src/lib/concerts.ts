@@ -2,9 +2,23 @@
  * save-concert.ts and the api/concerts route. Thinking to put the other ops
  * here, starting w/delete. -rsa */
 export async function deleteConcert(id: string): Promise<void> {
-    const res = await fetch(`api/concerts/${id}`, {method: 'DELETE'});
+    const res = await fetch(`/api/concerts/${id}`, {method: 'DELETE'});
 
     if (!res.ok) throw new Error("Sorry, couldn't delete the concert.");
+}
+
+export async function deletePhoto(concertId: string, key: string): Promise<void> {
+	const res = await fetch('/api/photos', {
+		method: 'DELETE',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ concertId: concertId, key: key })
+	});
+	if (!res.ok) throw new Error("Sorry, couldn't delete the photo.");
+}
+
+export async function deleteTicket(concertId: string): Promise<void> {
+	const res = await fetch(`/api/concerts/${concertId}/ticket`, { method: 'DELETE' });
+	if (!res.ok) throw new Error("Sorry, couldn't delete the ticket.");
 }
 
 // ask our server for a Tune My Music link for this concert's setlist.

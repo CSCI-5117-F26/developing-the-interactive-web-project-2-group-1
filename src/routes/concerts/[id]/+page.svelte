@@ -9,6 +9,7 @@
 		CaretLeftIcon,
 		CaretUpIcon,
 		CheckIcon,
+		DotsThreeIcon,
 		MapPinIcon,
 		PlusIcon,
 		TrashIcon,
@@ -16,9 +17,18 @@
 	} from 'phosphor-svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
+	import PhotoViewer from '#lib/components/PhotoViewer.svelte';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
-	import { deleteConcert, getListenLink, updateSetlist, type EditableSet } from '#lib/concerts.ts';
+	import {
+		deleteConcert,
+		deletePhoto,
+		deleteTicket,
+		getListenLink,
+		updateSetlist,
+		type EditableSet
+	} from '#lib/concerts.ts';
 
 	let { data } = $props();
 	let concert = $derived(data.concert);
@@ -140,6 +150,47 @@
 			deleting = false;
 		}
 	}
+	let viewerOpen = $state(false);
+	let viewerUrl = $state('');
+	let viewerKey = $state('');
+	let deletingPhoto = $state(false);
+	let photoError = $state('');
+
+	function openPhoto(index: number) {
+		viewerUrl = concert.photoUrls[index];
+		viewerKey = concert.photoKeys[index];
+		photoError = '';
+		viewerOpen = true;
+	}
+
+	function openTicket() {
+		viewerUrl = concert.ticketUrl ?? '';
+		viewerKey = '';
+		photoError = '';
+		viewerOpen = true;
+	}
+
+	async function handleDeletePhoto() {
+		const name = viewerKey ? 'photo' : 'ticket';
+		if (!confirm('Are you sure you want to delete this ' + name + '?')) return;
+
+		deletingPhoto = true;
+		photoError = '';
+		try {
+			if (viewerKey) {
+				await deletePhoto(concert.id, viewerKey);
+			} else {
+				await deleteTicket(concert.id);
+			}
+			viewerOpen = false;
+			await invalidateAll();
+		} catch (e) {
+			photoError = e instanceof Error ? e.message : 'Delete failed';
+		} finally {
+			deletingPhoto = false;
+		}
+	}
+
 	// ---- editing the setlist ----
 	let editing = $state(false);
 	let draft = $state<EditableSet[]>([]); // a copy of the sets we change while editing
@@ -256,12 +307,21 @@
 			>
 				<CaretLeftIcon class="size-6" />
 			</a>
-			<button
-				onclick={editing ? cancelEditing : startEditing}
-				class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold transition-colors hover:bg-black/60 active:bg-black/70"
-			>
-				{editing ? 'Cancel' : 'Edit'}
-			</button>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger
+					disabled={deleting}
+					aria-label="Concert options"
+					class="flex size-10 items-center justify-center rounded-full bg-black/40 transition-colors hover:bg-black/60 active:bg-black/70 disabled:opacity-50"
+				>
+					<DotsThreeIcon class="size-6" />
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-auto">
+					<DropdownMenu.Item variant="destructive" onSelect={handleDelete}>
+						<TrashIcon />
+						Delete concert
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</div>
 	</div>
 
@@ -295,13 +355,25 @@
 		{#if listenError}
 			<p class="mt-2 text-sm text-destructive">{listenError}</p>
 		{/if}
+		{#if deleteError}
+			<p class="mt-2 text-sm text-destructive">{deleteError}</p>
+		{/if}
 
 		<section class="mt-8">
 			<div class="mb-3 flex items-baseline justify-between">
-				<h2 class="text-2xl font-bold">Setlist</h2>
-				{#if (editing ? draftCount : songCount) > 0}
-					<span class="text-muted-foreground">{editing ? draftCount : songCount} songs</span>
-				{/if}
+				<div class="flex items-baseline gap-3">
+					<h2 class="text-2xl font-bold">Setlist</h2>
+					{#if (editing ? draftCount : songCount) > 0}
+						<span class="text-muted-foreground">{editing ? draftCount : songCount} songs</span>
+					{/if}
+				</div>
+				<button
+					onclick={editing ? cancelEditing : startEditing}
+					disabled={saving}
+					class="font-semibold text-primary"
+				>
+					{editing ? 'Cancel' : 'Edit'}
+				</button>
 			</div>
 
 			{#if editing}
@@ -473,8 +545,10 @@
 			{/if}
 
 			<div class="grid grid-cols-3 gap-2">
-				{#each concert.photoUrls as url (url)}
-					<img src={url} alt="" class="aspect-square w-full rounded-xl object-cover" />
+				{#each concert.photoUrls as url, i (url)}
+					<button onclick={() => openPhoto(i)} aria-label={'Open photo ' + (i + 1)}>
+						<img src={url} alt="" class="aspect-square w-full rounded-xl object-cover" />
+					</button>
 				{/each}
 				<button
 					onclick={pickPhotos}
@@ -499,22 +573,21 @@
 		<section class="mt-8">
 			<h2 class="mb-3 text-2xl font-bold">Your ticket</h2>
 			{#if concert.ticketUrl}
-				<img src={concert.ticketUrl} alt="Your ticket" class="w-full rounded-xl" />
+				<button onclick={openTicket} aria-label="Open ticket" class="w-full">
+					<img src={concert.ticketUrl} alt="Your ticket" class="w-full rounded-xl" />
+				</button>
 			{:else}
 				<img src={placeholderTicket} alt="Example ticket" class="w-full rounded-xl" />
 			{/if}
 		</section>
-
-		<section class="mt-8">
-			<Button
-				onclick={handleDelete}
-				disabled={deleting}
-				aria-label="Delete Concert"
-				size="lg"
-				class="h-11 w-full flex-1"
-			>
-				{deleting ? 'Deleting...' : 'Delete Concert'}
-			</Button>
-		</section>
 	</main>
+
+	<PhotoViewer
+		bind:open={viewerOpen}
+		url={viewerUrl}
+		title={viewerKey ? 'Photo' : 'Ticket'}
+		deleting={deletingPhoto}
+		error={photoError}
+		onDelete={handleDeletePhoto}
+	/>
 </div>
