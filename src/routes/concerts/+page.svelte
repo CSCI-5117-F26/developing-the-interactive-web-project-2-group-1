@@ -1,12 +1,9 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { ArrowRightIcon, SignOutIcon, TicketIcon, UserIcon } from 'phosphor-svelte';
-	import { authClient } from '#lib/auth-client.ts';
+	import { ArrowRightIcon, TicketIcon } from 'phosphor-svelte';
 	import ConcertCard from '#lib/components/ConcertCard.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
+	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import type { ConcertSummary } from '#lib/types.ts';
 
 	let { data } = $props();
@@ -29,11 +26,6 @@
 
 	let groups = $derived(groupByYear(data.concerts));
 	let addDrawerOpen = $state(false);
-
-	async function logOut() {
-		await authClient.signOut();
-		goto(resolve('/'));
-	}
 </script>
 
 <div
@@ -43,20 +35,7 @@
 <main class="relative mx-auto max-w-md px-5 pt-12 pb-28">
 	<header class="mb-6 flex items-center justify-between">
 		<h1 class="font-display text-5xl">Concerts</h1>
-		<DropdownMenu.Root>
-			<DropdownMenu.Trigger
-				aria-label="Menu"
-				class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground"
-			>
-				<UserIcon class="size-5" />
-			</DropdownMenu.Trigger>
-			<DropdownMenu.Content align="end">
-				<DropdownMenu.Item onSelect={logOut}>
-					<SignOutIcon />
-					Log out
-				</DropdownMenu.Item>
-			</DropdownMenu.Content>
-		</DropdownMenu.Root>
+		<ProfileMenu />
 	</header>
 
 	{#if data.concerts.length === 0}
