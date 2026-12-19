@@ -66,7 +66,7 @@
 				<div class="h-px flex-1 bg-border"></div>
 				<p class="text-muted-foreground">
 					{group.concerts.length}
-					{group.concerts.length === 1 ? 'Show' : 'Shows'}
+					{group.concerts.length === 1 ? 'concert' : 'concerts'}
 				</p>
 			</div>
 			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
