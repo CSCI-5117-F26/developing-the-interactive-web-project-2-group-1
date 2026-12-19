@@ -2,6 +2,8 @@
 	import { CaretDownIcon, MapPinIcon } from 'phosphor-svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
+	import RecommendedCard from '#lib/components/RecommendedCard.svelte';
+	import { sampleEvents } from '#lib/sample-events.ts';
 
 	let { data } = $props();
 
@@ -64,6 +66,15 @@
 			<CaretDownIcon class="size-4 text-muted-foreground" />
 		</button>
 	</header>
+
+	<section class="mb-8">
+		<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
+		<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5">
+			{#each sampleEvents as event, i (i)}
+				<RecommendedCard {event} />
+			{/each}
+		</div>
+	</section>
 
 	<!-- OG search stuff
 	<form method="GET">
