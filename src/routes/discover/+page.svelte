@@ -1,5 +1,11 @@
 <script lang="ts">
-	import { CaretDownIcon, MapPinIcon } from 'phosphor-svelte';
+	import {
+		CalendarXIcon,
+		CaretDownIcon,
+		CircleNotchIcon,
+		MapPinIcon,
+		WarningCircleIcon
+	} from 'phosphor-svelte';
 	import EventRow from '#lib/components/EventRow.svelte';
 	import LocationDrawer from '#lib/components/LocationDrawer.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
@@ -9,6 +15,7 @@
 
 	let { data } = $props();
 
+	let status = $state<'ready' | 'loading' | 'empty' | 'error'>('ready');
 	let locationDrawerOpen = $state(false);
 	let city = $state('Minneapolis, MN');
 	let cityName = $derived(city.split(',')[0]);
@@ -74,23 +81,47 @@
 		</button>
 	</header>
 
-	<section class="mb-8">
-		<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
-		<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5">
-			{#each placeholderEvents as event, i (i)}
-				<RecommendedCard {event} />
-			{/each}
+	{#if status === 'loading'}
+		<div class="mt-32 flex justify-center">
+			<CircleNotchIcon class="size-10 animate-spin text-primary" />
 		</div>
-	</section>
+	{:else if status === 'error'}
+		<div class="mt-24 flex flex-col items-center gap-4 text-center">
+			<div
+				class="flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
+			>
+				<WarningCircleIcon class="size-10" />
+			</div>
+			<p class="text-muted-foreground">Couldn't load concerts</p>
+		</div>
+	{:else if status === 'empty'}
+		<div class="mt-24 flex flex-col items-center gap-4 text-center">
+			<div
+				class="flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
+			>
+				<CalendarXIcon class="size-10" />
+			</div>
+			<p class="text-muted-foreground">No concerts to show</p>
+		</div>
+	{:else}
+		<section class="mb-8">
+			<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
+			<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5">
+				{#each placeholderEvents as event, i (i)}
+					<RecommendedCard {event} />
+				{/each}
+			</div>
+		</section>
 
-	<section>
-		<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
-		<div class="flex flex-col gap-3">
-			{#each placeholderEvents as event, i (i)}
-				<EventRow {event} time="8 PM" />
-			{/each}
-		</div>
-	</section>
+		<section>
+			<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
+			<div class="flex flex-col gap-3">
+				{#each placeholderEvents as event, i (i)}
+					<EventRow {event} time="8 PM" />
+				{/each}
+			</div>
+		</section>
+	{/if}
 
 	<!-- OG search stuff
 	<form method="GET">
