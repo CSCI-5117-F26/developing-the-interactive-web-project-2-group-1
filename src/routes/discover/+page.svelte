@@ -60,6 +60,10 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Discover | Stubd</title>
+</svelte:head>
+
 <div
 	class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-primary/30 to-transparent"
 ></div>
