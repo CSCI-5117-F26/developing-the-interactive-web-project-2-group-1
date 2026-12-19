@@ -14,7 +14,7 @@
 <DropdownMenu.Root>
 	<DropdownMenu.Trigger
 		aria-label="Menu"
-		class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground"
+		class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground md:size-10 md:bg-muted md:hover:text-foreground"
 	>
 		<UserIcon class="size-5" />
 	</DropdownMenu.Trigger>

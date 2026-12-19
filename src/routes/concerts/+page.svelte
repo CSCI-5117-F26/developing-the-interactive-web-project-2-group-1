@@ -32,9 +32,9 @@
 	class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-primary/30 to-transparent"
 ></div>
 
-<main class="relative mx-auto max-w-md px-5 pt-12 pb-28">
-	<header class="mb-6 flex items-center justify-between">
-		<h1 class="font-display text-5xl">Concerts</h1>
+<main class="relative mx-auto max-w-md px-5 pt-12 pb-28 md:max-w-4xl md:pt-24">
+	<header class="mb-6 flex items-center justify-between md:hidden">
+		<h1 class="font-display text-4xl">Stubd</h1>
 		<ProfileMenu />
 	</header>
 
@@ -69,7 +69,7 @@
 					<ArrowRightIcon class="size-4" />
 				</button>
 			</div>
-			<div class="flex flex-col gap-3">
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 				{#each group.concerts as concert (concert.id)}
 					<ConcertCard {concert} />
 				{/each}
