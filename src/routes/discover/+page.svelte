@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { Plus, Ticket, User } from '@lucide/svelte';
-	import { authClient } from '#lib/auth-client.ts';
+	import { CaretDownIcon, MapPinIcon } from 'phosphor-svelte';
+	import NavBar from '#lib/components/NavBar.svelte';
+	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 
 	let { data } = $props();
 
@@ -44,29 +43,29 @@
 		if (!r) return data.events;
 		return data.events.filter((e) => e.isoDate && e.isoDate >= r[0] && e.isoDate <= r[1]);
 	});
-	async function logOut() {
-		await authClient.signOut();
-		goto(resolve('/'));
-	}
 </script>
 
 <div
 	class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-primary/30 to-transparent"
 ></div>
+
 <main class="relative mx-auto max-w-md px-5 pt-12 pb-28">
-	<header class="mb-6 flex items-center justify-between">
-		<h1 class="font-display text-5xl">Discover</h1>
-		<a href={resolve('/discover')} title="Discover concerts"> Discover Page</a>
+	<header class="mb-8">
+		<div class="flex items-center justify-between">
+			<h1 class="font-display text-5xl">Discover</h1>
+			<ProfileMenu />
+		</div>
 		<button
-			onclick={logOut}
-			aria-label="Log out"
-			title="Log out"
-			class="flex size-11 items-center justify-center rounded-full bg-card text-muted-foreground"
+			aria-label="Change location"
+			class="mt-3 flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm"
 		>
-			<User class="size-5" />
+			<MapPinIcon class="size-4 text-primary" />
+			Minneapolis
+			<CaretDownIcon class="size-4 text-muted-foreground" />
 		</button>
 	</header>
 
+	<!-- OG search stuff
 	<form method="GET">
 		<input name="city" value={data.city} placeholder="City, e.g. Minneapolis" required />
 		<button>Search</button>
@@ -102,4 +101,7 @@
 			</ul>
 		</div>
 	{/if}
+	-->
 </main>
+
+<NavBar />
