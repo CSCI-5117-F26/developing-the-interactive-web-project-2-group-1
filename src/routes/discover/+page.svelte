@@ -1,12 +1,17 @@
 <script lang="ts">
 	import { CaretDownIcon, MapPinIcon } from 'phosphor-svelte';
 	import EventRow from '#lib/components/EventRow.svelte';
+	import LocationDrawer from '#lib/components/LocationDrawer.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import RecommendedCard from '#lib/components/RecommendedCard.svelte';
 	import { placeholderEvents } from '#lib/placeholder-events.ts';
 
 	let { data } = $props();
+
+	let locationDrawerOpen = $state(false);
+	let city = $state('Minneapolis, MN');
+	let cityName = $derived(city.split(',')[0]);
 
 	const FILTERS = [
 		{ value: 'all', label: 'All upcoming' },
@@ -59,11 +64,12 @@
 			<ProfileMenu />
 		</div>
 		<button
+			onclick={() => (locationDrawerOpen = true)}
 			aria-label="Change location"
 			class="mt-3 flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm"
 		>
 			<MapPinIcon class="size-4 text-primary" />
-			Minneapolis
+			{cityName}
 			<CaretDownIcon class="size-4 text-muted-foreground" />
 		</button>
 	</header>
@@ -78,7 +84,7 @@
 	</section>
 
 	<section>
-		<h2 class="mb-3 text-xl font-bold">Coming to Minneapolis</h2>
+		<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
 		<div class="flex flex-col gap-3">
 			{#each placeholderEvents as event, i (i)}
 				<EventRow {event} time="8 PM" />
@@ -125,4 +131,5 @@
 	-->
 </main>
 
+<LocationDrawer bind:open={locationDrawerOpen} bind:city />
 <NavBar />
