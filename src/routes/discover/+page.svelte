@@ -64,16 +64,16 @@
 	class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-primary/30 to-transparent"
 ></div>
 
-<main class="relative mx-auto max-w-md px-5 pt-12 pb-28">
-	<header class="mb-8">
-		<div class="flex items-center justify-between">
+<main class="relative mx-auto max-w-md px-5 pt-12 pb-28 md:max-w-4xl md:pt-24">
+	<header class="mb-8 md:absolute md:top-23 md:right-5 md:mb-0">
+		<div class="mb-3 flex items-center justify-between md:hidden">
 			<h1 class="font-display text-5xl">Discover</h1>
 			<ProfileMenu />
 		</div>
 		<button
 			onclick={() => (locationDrawerOpen = true)}
 			aria-label="Change location"
-			class="mt-3 flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm"
+			class="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm"
 		>
 			<MapPinIcon class="size-4 text-primary" />
 			{cityName}
@@ -106,7 +106,7 @@
 	{:else}
 		<section class="mb-8">
 			<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
-			<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5">
+			<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5 md:mx-0 md:px-0">
 				{#each placeholderEvents as event, i (i)}
 					<RecommendedCard {event} />
 				{/each}
@@ -115,7 +115,7 @@
 
 		<section>
 			<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
-			<div class="flex flex-col gap-3">
+			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 				{#each placeholderEvents as event, i (i)}
 					<EventRow {event} time="8 PM" />
 				{/each}
