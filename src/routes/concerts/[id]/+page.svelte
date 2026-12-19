@@ -512,7 +512,7 @@
 								{/each}
 							</ol>
 						{:else}
-							<p class="text-muted-foreground">No setlist saved for this show.</p>
+							<p class="text-muted-foreground">No setlist saved for this concert.</p>
 						{/each}
 
 						{#if songCount > 5}

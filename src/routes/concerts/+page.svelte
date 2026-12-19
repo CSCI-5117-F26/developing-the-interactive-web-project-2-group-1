@@ -51,7 +51,7 @@
 			</div>
 			<h2 class="text-2xl font-bold">No concerts yet</h2>
 			<p class="mt-2 max-w-xs text-muted-foreground">
-				Scan a ticket or search for a show to start your concert journal.
+				Scan a ticket or search for a concert to start your journal.
 			</p>
 			<Button onclick={() => (addDrawerOpen = true)} size="lg" class="mt-6 rounded-full px-6">
 				Add your first concert

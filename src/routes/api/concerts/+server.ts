@@ -42,7 +42,7 @@ export async function POST({ request, locals }) {
 			if (existing) return json({ id: existing._id.toString() } satisfies SaveConcertResponse);
 
 			const show = await getSetlist(body.setlistfmId);
-			if (!show) error(404, "Couldn't find that show on setlist.fm anymore");
+			if (!show) error(404, "Couldn't find that concert on setlist.fm anymore");
 
 			// setlist.fm's info wins, but fall back to what they typed if it's missing something
 			artist = show.artist ?? artist;
