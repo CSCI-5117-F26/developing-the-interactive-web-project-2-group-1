@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ChevronRight, Music } from '@lucide/svelte';
+	import { CaretRightIcon, MusicNotesIcon } from 'phosphor-svelte';
 	import { formatConcertDate } from '#lib/dates.ts';
 	import type { ConcertSummary } from '#lib/types.ts';
 
@@ -17,7 +17,7 @@
 		<div
 			class="flex size-16 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"
 		>
-			<Music class="size-6" />
+			<MusicNotesIcon class="size-6" />
 		</div>
 	{/if}
 
@@ -29,5 +29,5 @@
 		<p class="truncate text-sm text-muted-foreground">{concert.venue} · {concert.city}</p>
 	</div>
 
-	<ChevronRight class="size-5 shrink-0 text-muted-foreground" />
+	<CaretRightIcon class="size-5 shrink-0 text-muted-foreground" />
 </a>

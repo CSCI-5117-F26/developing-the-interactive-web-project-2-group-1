@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { Camera, ChevronRight, Search } from '@lucide/svelte';
+	import { CameraIcon, CaretRightIcon, MagnifyingGlassIcon } from 'phosphor-svelte';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 
@@ -14,6 +14,7 @@
 
 	function searchForShow() {
 		open = false;
+		goto(resolve('/search'));
 	}
 </script>
 
@@ -35,7 +36,7 @@
 				<div
 					class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
 				>
-					<Camera class="size-5" />
+					<CameraIcon class="size-5" />
 				</div>
 				<div class="flex-1">
 					<p class="font-semibold">Scan a ticket</p>
@@ -43,7 +44,7 @@
 						Photo of a paper stub or a screenshot of a mobile ticket
 					</p>
 				</div>
-				<ChevronRight class="size-5 shrink-0 text-muted-foreground" />
+				<CaretRightIcon class="size-5 shrink-0 text-muted-foreground" />
 			</button>
 
 			<button
@@ -53,13 +54,13 @@
 				<div
 					class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground"
 				>
-					<Search class="size-5" />
+					<MagnifyingGlassIcon class="size-5" />
 				</div>
 				<div class="flex-1">
 					<p class="font-semibold">Search for a show</p>
 					<p class="text-sm text-muted-foreground">Find it by artist and date</p>
 				</div>
-				<ChevronRight class="size-5 shrink-0 text-muted-foreground" />
+				<CaretRightIcon class="size-5 shrink-0 text-muted-foreground" />
 			</button>
 		</div>
 
