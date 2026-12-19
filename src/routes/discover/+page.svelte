@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CaretDownIcon, MapPinIcon } from 'phosphor-svelte';
+	import EventRow from '#lib/components/EventRow.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 	import RecommendedCard from '#lib/components/RecommendedCard.svelte';
@@ -72,6 +73,15 @@
 		<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5">
 			{#each sampleEvents as event, i (i)}
 				<RecommendedCard {event} />
+			{/each}
+		</div>
+	</section>
+
+	<section>
+		<h2 class="mb-3 text-xl font-bold">Coming to Minneapolis</h2>
+		<div class="flex flex-col gap-3">
+			{#each sampleEvents as event, i (i)}
+				<EventRow {event} time="8 PM" />
 			{/each}
 		</div>
 	</section>
