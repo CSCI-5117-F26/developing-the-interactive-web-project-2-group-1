@@ -57,7 +57,7 @@
 					<MagnifyingGlassIcon class="size-5" />
 				</div>
 				<div class="flex-1">
-					<p class="font-semibold">Search for a show</p>
+					<p class="font-semibold">Search for a concert</p>
 					<p class="text-sm text-muted-foreground">Find it by artist and date</p>
 				</div>
 				<CaretRightIcon class="size-5 shrink-0 text-muted-foreground" />

@@ -189,7 +189,7 @@
 		<FieldGroup>
 			{#if !details.date}
 				<Field>
-					<FieldLabel for="missing-date">When was the show?</FieldLabel>
+					<FieldLabel for="missing-date">When was the concert?</FieldLabel>
 					<Input
 						id="missing-date"
 						type="date"
@@ -232,12 +232,12 @@
 	<!-- nothing on setlist.fm. happens a lot for small shows, classical, or shows that haven't happened yet -->
 	<div class="flex flex-col items-center gap-2 py-16 text-center">
 		{#if result?.status === 'upcoming'}
-			<p class="font-semibold">This show hasn't happened yet</p>
+			<p class="font-semibold">This concert hasn't happened yet</p>
 			<p class="text-sm text-muted-foreground">
-				setlist.fm only has shows once they've happened. You can still save it now.
+				setlist.fm only has concerts once they've happened. You can still save it now.
 			</p>
 		{:else}
-			<p class="font-semibold">Couldn't find this show on setlist.fm</p>
+			<p class="font-semibold">Couldn't find this concert on setlist.fm</p>
 			<p class="text-sm text-muted-foreground">
 				Check the spelling, or try with fewer details. You can also save it without a setlist.
 			</p>
@@ -260,7 +260,7 @@
 	</div>
 {:else}
 	<div class="mt-4">
-		<h2 class="font-display text-3xl">Is this your show?</h2>
+		<h2 class="font-display text-3xl">Is this your concert?</h2>
 		<p class="mt-1 text-sm text-muted-foreground">
 			Found {options.length}
 			{options.length === 1 ? 'possible match' : 'possible matches'} on setlist.fm
@@ -315,7 +315,7 @@
 			disabled={!selectedId || saving}
 			onclick={addPicked}
 		>
-			{saving ? 'Saving…' : 'Yes, add this show'}
+			{saving ? 'Saving…' : 'Yes, add this concert'}
 		</Button>
 		<Button
 			variant="outline"

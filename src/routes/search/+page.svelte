@@ -24,17 +24,21 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Search for a concert | Stubd</title>
+</svelte:head>
+
 <main class="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-2 pb-6">
 	{#if step === 'form'}
-		<AppHeader title="Find a show" backHref={resolve('/concerts')} />
+		<AppHeader title="Find a concert" backHref={resolve('/concerts')} />
 		<p class="mt-2 text-sm text-muted-foreground">
-			Only the artist is needed. Adding the date or city helps us find the right show.
+			Only the artist is needed. Adding the date or city helps us find the right concert.
 		</p>
 		<div class="mt-6">
 			<ShowDetailsForm bind:details submitLabel="Search" onsubmit={search} />
 		</div>
 	{:else}
-		<AppHeader title="Find a show" onback={() => (step = 'form')} />
+		<AppHeader title="Find a concert" onback={() => (step = 'form')} />
 		<ConfirmShow {details} onchoose={save} onedit={() => (step = 'form')} />
 	{/if}
 </main>
