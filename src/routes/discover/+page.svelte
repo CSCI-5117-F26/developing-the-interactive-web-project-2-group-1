@@ -15,7 +15,7 @@
 
 	let { data } = $props();
 
-	let status = $state<'ready' | 'loading' | 'empty' | 'error'>('ready');
+	let status = $state<'loaded' | 'loading' | 'empty' | 'error'>('loaded');
 	let locationDrawerOpen = $state(false);
 	let city = $state('Minneapolis, MN');
 	let cityName = $derived(city.split(',')[0]);
