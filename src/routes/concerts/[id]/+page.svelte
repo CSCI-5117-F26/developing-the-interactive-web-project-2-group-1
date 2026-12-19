@@ -288,6 +288,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>{concert.artist} | Stubd</title>
+</svelte:head>
+
 <div>
 	<div class={['relative h-72 md:pt-16', concert.photoUrls.length > 0 && 'md:h-96']}>
 		{#if concert.photoUrls.length > 0}

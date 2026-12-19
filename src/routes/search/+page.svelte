@@ -24,6 +24,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Search for a show | Stubd</title>
+</svelte:head>
+
 <main class="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-2 pb-6">
 	{#if step === 'form'}
 		<AppHeader title="Find a show" backHref={resolve('/concerts')} />

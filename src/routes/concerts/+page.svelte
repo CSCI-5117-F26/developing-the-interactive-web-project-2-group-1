@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ArrowRightIcon, TicketIcon } from 'phosphor-svelte';
+	import { TicketIcon } from 'phosphor-svelte';
 	import ConcertCard from '#lib/components/ConcertCard.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
@@ -27,6 +27,10 @@
 	let groups = $derived(groupByYear(data.concerts));
 	let addDrawerOpen = $state(false);
 </script>
+
+<svelte:head>
+	<title>Concerts | Stubd</title>
+</svelte:head>
 
 <div
 	class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-primary/30 to-transparent"
@@ -60,14 +64,10 @@
 			<div class="mb-3 flex items-center gap-3">
 				<h2 class="text-2xl font-bold">{group.year}</h2>
 				<div class="h-px flex-1 bg-border"></div>
-				<button
-					aria-label="Share your {group.year} tour poster"
-					class="flex items-center gap-1 text-muted-foreground"
-				>
+				<p class="text-muted-foreground">
 					{group.concerts.length}
 					{group.concerts.length === 1 ? 'Show' : 'Shows'}
-					<ArrowRightIcon class="size-4" />
-				</button>
+				</p>
 			</div>
 			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 				{#each group.concerts as concert (concert.id)}

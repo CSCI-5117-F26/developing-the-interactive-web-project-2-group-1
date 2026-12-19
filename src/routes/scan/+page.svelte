@@ -177,6 +177,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Scan a ticket | Stubd</title>
+</svelte:head>
+
 {#if step === 'pick'}
 	<main class="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-2 pb-6">
 		<AppHeader title="Find your show" onback={() => (step = 'check')} />
