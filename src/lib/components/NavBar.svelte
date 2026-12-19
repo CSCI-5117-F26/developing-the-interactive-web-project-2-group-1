@@ -8,7 +8,7 @@
 
 	let { addDrawerOpen = $bindable(false) }: { addDrawerOpen?: boolean } = $props();
 
-	let onConcerts = $derived(page.url.pathname === '/concerts');
+	let onConcerts = $derived(page.url.pathname.startsWith('/concerts'));
 	let onDiscover = $derived(page.url.pathname === '/discover');
 </script>
 
