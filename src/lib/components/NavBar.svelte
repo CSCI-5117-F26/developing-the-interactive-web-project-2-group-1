@@ -32,8 +32,7 @@
 		</button>
 
 		<a
-			href={resolve('/concerts')}
-			// Temporarily points to /concerts
+			href={resolve('/discover')}
 			aria-current={onDiscover ? 'page' : undefined}
 			class="flex w-20 flex-col items-center gap-1 text-xs {onDiscover
 				? 'font-semibold text-primary'
