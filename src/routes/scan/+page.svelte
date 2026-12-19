@@ -177,9 +177,13 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Scan a ticket | Stubd</title>
+</svelte:head>
+
 {#if step === 'pick'}
 	<main class="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-2 pb-6">
-		<AppHeader title="Find your show" onback={() => (step = 'check')} />
+		<AppHeader title="Find your concert" onback={() => (step = 'check')} />
 		<ConfirmShow {details} onchoose={save} onedit={() => (step = 'check')} />
 	</main>
 {:else if step === 'check'}
@@ -206,7 +210,7 @@
 			<ShowDetailsForm
 				bind:details
 				{hints}
-				submitLabel="Looks good, find my show"
+				submitLabel="Looks good, find my concert"
 				onsubmit={findShow}
 			>
 				{#snippet extra()}
