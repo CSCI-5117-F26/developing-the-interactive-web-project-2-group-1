@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { CaretLeftIcon, DownloadSimpleIcon, ShareNetworkIcon } from 'phosphor-svelte';
+	import NavBar from '#lib/components/NavBar.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { loadArt, loadImage, type StoryArt } from '#lib/story/art.ts';
 	import { drawStory, loadStoryFonts } from '#lib/story/draw.ts';
@@ -134,13 +135,15 @@
 	}
 </script>
 
-<svelte:head><title>Share {data.concert.artist}</title></svelte:head>
+<svelte:head>
+	<title>Share {data.concert.artist} | Stubd</title>
+</svelte:head>
 
 <div
 	class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-primary/30 to-transparent"
 ></div>
 
-<main class="relative mx-auto max-w-md px-5 pt-4 pb-10">
+<main class="relative mx-auto max-w-md px-5 pt-4 pb-10 md:max-w-4xl md:pt-24">
 	<div class="mb-5 flex items-center gap-3">
 		<a
 			href={resolve(
@@ -184,91 +187,99 @@
 		<p class="mb-3 text-sm text-destructive">{photoError}</p>
 	{/if}
 
-	<p class="mb-2 text-sm text-muted-foreground">
-		Style: <span class="text-foreground">{style.name}</span>
-	</p>
-	<div class="mb-4 grid grid-cols-6 gap-2">
-		{#each STYLES as option (option.name)}
-			<button
-				onclick={() => (style = option)}
-				aria-pressed={style === option}
-				aria-label={option.name}
-				class="overflow-hidden rounded-lg border-3 {style === option
-					? 'border-primary'
-					: 'border-transparent'}"
-			>
-				<img src="{option.folder}preview.jpg" alt="" class="aspect-9/16 w-full object-cover" />
-			</button>
-		{/each}
-	</div>
-
-	{#if photos && artistPhotos.length > 0}
-		<p class="mb-2 text-sm text-muted-foreground">Tap to add or remove artist pictures</p>
-		<div class="mb-4 grid grid-cols-6 gap-2">
-			{#each artistPhotos as photo, i (photo)}
-				<button
-					onclick={() => toggleArtist(photo)}
-					disabled={photos.length >= MAX_PHOTOS && !photos.includes(photo)}
-					aria-pressed={photos.includes(photo)}
-					aria-label="Artist picture {i + 1}"
-					class="overflow-hidden rounded-lg border-3 disabled:opacity-40 {photos.includes(photo)
-						? 'border-primary'
-						: 'border-transparent'}"
-				>
-					<img
-						src={photo.image.src}
-						alt=""
-						crossorigin="anonymous"
-						class="aspect-square w-full object-cover"
-					/>
-				</button>
-			{/each}
-		</div>
-	{/if}
-
-	{#if photos && photos.length > 0}
-		<p class="mb-2 text-sm text-muted-foreground">Tap a photo to move its crop</p>
-		<div class="mb-4 grid grid-cols-6 gap-2">
-			{#each photos as photo, i (photo)}
-				<button
-					onclick={() => (editing = photo)}
-					aria-pressed={editing === photo}
-					aria-label="Edit photo {i + 1}"
-					class="overflow-hidden rounded-lg border-3 {editing === photo
-						? 'border-primary'
-						: 'border-transparent'}"
-				>
-					<img
-						src={photo.image.src}
-						alt=""
-						crossorigin="anonymous"
-						class="aspect-square w-full object-cover"
-					/>
-				</button>
-			{/each}
-		</div>
-
-		{#if editing}
-			<div class="mb-4 flex h-9 items-center gap-3">
-				<input
-					type="range"
-					min="0"
-					max="1"
-					step="0.01"
-					bind:value={editing.crop}
-					aria-label="Move the crop"
-					class="min-w-0 flex-1 accent-primary"
-				/>
-				{#if editing !== photos[0]}
-					<Button onclick={() => makeMain(editing!)} variant="outline">Make main</Button>
-				{/if}
+	<div class="md:grid md:grid-cols-2 md:gap-10">
+		<div>
+			<p class="mb-2 text-sm text-muted-foreground">
+				Style: <span class="text-foreground">{style.name}</span>
+			</p>
+			<div class="mb-4 grid grid-cols-6 gap-2">
+				{#each STYLES as option (option.name)}
+					<button
+						onclick={() => (style = option)}
+						aria-pressed={style === option}
+						aria-label={option.name}
+						class="overflow-hidden rounded-lg border-3 {style === option
+							? 'border-primary'
+							: 'border-transparent'}"
+					>
+						<img src="{option.folder}preview.jpg" alt="" class="aspect-9/16 w-full object-cover" />
+					</button>
+				{/each}
 			</div>
-		{/if}
-	{/if}
 
-	<canvas
-		bind:this={canvas}
-		aria-label="Share image for {data.concert.artist}"
-		class="aspect-9/16 w-full rounded-2xl bg-card"
-	></canvas>
+			{#if photos && artistPhotos.length > 0}
+				<p class="mb-2 text-sm text-muted-foreground">Tap to add or remove artist pictures</p>
+				<div class="mb-4 grid grid-cols-6 gap-2">
+					{#each artistPhotos as photo, i (photo)}
+						<button
+							onclick={() => toggleArtist(photo)}
+							disabled={photos.length >= MAX_PHOTOS && !photos.includes(photo)}
+							aria-pressed={photos.includes(photo)}
+							aria-label="Artist picture {i + 1}"
+							class="overflow-hidden rounded-lg border-3 disabled:opacity-40 {photos.includes(photo)
+								? 'border-primary'
+								: 'border-transparent'}"
+						>
+							<img
+								src={photo.image.src}
+								alt=""
+								crossorigin="anonymous"
+								class="aspect-square w-full object-cover"
+							/>
+						</button>
+					{/each}
+				</div>
+			{/if}
+
+			{#if photos && photos.length > 0}
+				<p class="mb-2 text-sm text-muted-foreground">Tap a photo to move its crop</p>
+				<div class="mb-4 grid grid-cols-6 gap-2">
+					{#each photos as photo, i (photo)}
+						<button
+							onclick={() => (editing = photo)}
+							aria-pressed={editing === photo}
+							aria-label="Edit photo {i + 1}"
+							class="overflow-hidden rounded-lg border-3 {editing === photo
+								? 'border-primary'
+								: 'border-transparent'}"
+						>
+							<img
+								src={photo.image.src}
+								alt=""
+								crossorigin="anonymous"
+								class="aspect-square w-full object-cover"
+							/>
+						</button>
+					{/each}
+				</div>
+
+				{#if editing}
+					<div class="mb-4 flex h-9 items-center gap-3">
+						<input
+							type="range"
+							min="0"
+							max="1"
+							step="0.01"
+							bind:value={editing.crop}
+							aria-label="Move the crop"
+							class="min-w-0 flex-1 accent-primary"
+						/>
+						{#if editing !== photos[0]}
+							<Button onclick={() => makeMain(editing!)} variant="outline">Make main</Button>
+						{/if}
+					</div>
+				{/if}
+			{/if}
+		</div>
+
+		<canvas
+			bind:this={canvas}
+			aria-label="Share image for {data.concert.artist}"
+			class="aspect-9/16 w-full rounded-2xl bg-card md:sticky md:top-24 md:mx-auto md:w-[clamp(14rem,calc((100dvh-12rem)*9/16),100%)]"
+		></canvas>
+	</div>
 </main>
+
+<div class="hidden md:block">
+	<NavBar />
+</div>
