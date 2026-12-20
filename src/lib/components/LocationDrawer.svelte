@@ -1,16 +1,18 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { CheckIcon, MagnifyingGlassIcon, NavigationArrowIcon } from 'phosphor-svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 
-	let { open = $bindable(false), city = $bindable() }: { open: boolean; city: string } = $props();
+	let { open = $bindable(false), city }: { open: boolean; city: string } = $props();
 
 	const placeholderCities = ['Minneapolis, MN', 'St. Paul, MN', 'Duluth, MN', 'Rochester, MN'];
 
 	function pickCity(newCity: string) {
-		city = newCity;
 		open = false;
+		goto(resolve(`/discover?city=${encodeURIComponent(newCity)}`));
 	}
 </script>
 

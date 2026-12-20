@@ -33,6 +33,8 @@ function toIsoDate(text) {
 }
 // search api, we have 250 searches a month so I added cache, but this is the first search
 async function searchSerpApi(city: string): Promise<DiscoverEvent[]> {
+    if (!SERPAPI_API_KEY) throw new SerpApiError("Concert search isn't set up yet");
+
     const params = new URLSearchParams({
         engine: 'google_events',
         q: `concerts in ${city}`,

@@ -17,8 +17,7 @@
 
 	let status = $state<'loaded' | 'loading' | 'empty' | 'error'>('loaded');
 	let locationDrawerOpen = $state(false);
-	let city = $state('Minneapolis, MN');
-	let cityName = $derived(city.split(',')[0]);
+	let cityName = $derived(data.city.split(',')[0]);
 
 	const FILTERS = [
 		{ value: 'all', label: 'All upcoming' },
@@ -120,8 +119,8 @@
 		<section>
 			<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
 			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-				{#each placeholderEvents as event, i (i)}
-					<EventRow {event} time="8 PM" />
+				{#each data.events as event, i (i)}
+					<EventRow {event} />
 				{/each}
 			</div>
 		</section>
@@ -166,5 +165,5 @@
 	-->
 </main>
 
-<LocationDrawer bind:open={locationDrawerOpen} bind:city />
+<LocationDrawer bind:open={locationDrawerOpen} city={data.city} />
 <NavBar />

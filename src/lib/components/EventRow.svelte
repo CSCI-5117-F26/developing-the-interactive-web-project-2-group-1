@@ -2,9 +2,10 @@
 	import { MONTHS } from '#lib/dates.ts';
 	import type { DiscoverEvent } from '#lib/server/serpapi.ts';
 
-	let { event, time }: { event: DiscoverEvent; time: string } = $props();
+	let { event }: { event: DiscoverEvent } = $props();
 
 	let dateParts = $derived(event.isoDate ? event.isoDate.split('-') : null);
+	let time = $derived(event.when.split(', ').pop());
 </script>
 
 <a
