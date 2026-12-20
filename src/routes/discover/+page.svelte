@@ -10,6 +10,7 @@
 	import LocationDrawer from '#lib/components/LocationDrawer.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data } = $props();
 
@@ -27,26 +28,27 @@
 
 	let filter = $state('all');
 
+	// the date some days from now, like 2026-12-22
 	function day(days = 0) {
-		const d = new Date();
-		d.setDate(d.getDate() + days);
-		const m = String(d.getMonth() + 1).padStart(2, '0');
-		const dd = String(d.getDate()).padStart(2, '0');
-		return `${d.getFullYear()}-${m}-${dd}`;
+		const now = new Date();
+		const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+		const month = String(d.getMonth() + 1).padStart(2, '0');
+		return `${d.getFullYear()}-${month}-${String(d.getDate()).padStart(2, '0')}`;
 	}
-	function range(filter) {
-		const d = new Date().getDay();
-		const toSunday = d === 0 ? 0 : 7 - d;
-		const daysLeft =
-			new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() -
-			new Date().getDate();
-		if (filter === 'today') return [day(0), day(0)];
-		if (filter === 'tomorrow') return [day(1), day(1)];
-		if (filter === 'weekend') return [day(Math.max(0, toSunday - 2)), day(toSunday)];
-		if (filter === 'week') return [day(0), day(6)];
-		if (filter === 'month') return [day(0), day(daysLeft)];
 
-		return null;
+	function matchesFilter(date: string | null) {
+		if (!date) return filter === 'all';
+		if (date < day()) return false; // saved results can have shows that already happened
+
+		const weekday = new Date().getDay();
+		const toSunday = weekday === 0 ? 0 : 7 - weekday;
+
+		if (filter === 'today') return date === day();
+		if (filter === 'tomorrow') return date === day(1);
+		if (filter === 'weekend') return date >= day(toSunday - 2) && date <= day(toSunday);
+		if (filter === 'week') return date <= day(6);
+		if (filter === 'month') return date.slice(0, 7) === day().slice(0, 7);
+		return true;
 	}
 </script>
 
@@ -99,11 +101,27 @@
 				<p class="text-muted-foreground">No concerts found in {cityName}</p>
 			</div>
 		{:else}
+			{@const shown = concerts.filter((c) => matchesFilter(c.isoDate))}
 			<section>
 				<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
+				<div class="-mx-5 mb-4 flex scrollbar-none gap-2 overflow-x-auto px-5 md:mx-0 md:px-0">
+					{#each FILTERS as f (f.value)}
+						<Button
+							size="sm"
+							variant={filter === f.value ? 'default' : 'outline'}
+							aria-pressed={filter === f.value}
+							class="rounded-full px-3.5"
+							onclick={() => (filter = f.value)}
+						>
+							{f.label}
+						</Button>
+					{/each}
+				</div>
 				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-					{#each concerts as event, i (i)}
+					{#each shown as event, i (i)}
 						<EventRow {event} />
+					{:else}
+						<p class="text-muted-foreground">Nothing for these dates</p>
 					{/each}
 				</div>
 			</section>

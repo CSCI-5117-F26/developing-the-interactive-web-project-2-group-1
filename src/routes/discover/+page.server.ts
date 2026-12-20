@@ -7,7 +7,10 @@ export async function load({ locals, url }) {
 
 	// not awaited, so the page opens right away and shows the spinner while it searches
 	const concerts = discoverConcerts(city)
-		.then((found) => found.events)
+		// soonest first, ones without a date go last
+		.then((found) =>
+			found.events.toSorted((a, b) => (a.isoDate ?? '9999').localeCompare(b.isoDate ?? '9999'))
+		)
 		.catch((err) => {
 			console.error('discover search failed', err);
 			return null;
