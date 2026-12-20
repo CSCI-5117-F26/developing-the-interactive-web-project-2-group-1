@@ -1,17 +1,29 @@
 import { redirect } from '@sveltejs/kit';
 import { discoverConcerts } from '#lib/server/serpapi.ts';
-
+import { favorVistedVenues, getHistory, recommendation, scoreEvents } from '#lib/server/recommend.ts';
 export async function load({ locals, url }) {
 	if (!locals.user) redirect(303, '/');
+	const userId = locals.user.id;
 	const city = url.searchParams.get('city')?.trim() || 'Minneapolis, MN';
 
 	// not awaited, so the page opens right away and shows the spinner while it searches
-	const concerts = discoverConcerts(city)
-		.then((found) => found.events)
+	// the users histroy comes from our concerts monogo
+	const discover = Promise.all([discoverConcerts(city), getHistory(userId)])
+		.then(([found, history]) => {
+			const today = new Date().toISOString().slice(0, 10);
+			const scored = scoreEvents(found.events, history, today);
+			return {
+				events: favorVistedVenues(scored), // shows at venues theyve been to come first
+				recommendations: recommendation(scored, 5)
+			};
+		})
+
 		.catch((err) => {
 			console.error('discover search failed', err);
 			return null;
 		});
 
-	return { city, concerts };
+	return {
+		city, concerts: discover.then((d) => d?.events ?? null), recommendations: discover.then((d) => d?.recommendations ?? [])
+	};
 }

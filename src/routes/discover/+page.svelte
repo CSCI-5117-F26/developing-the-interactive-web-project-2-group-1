@@ -99,6 +99,18 @@
 				<p class="text-muted-foreground">No concerts found in {cityName}</p>
 			</div>
 		{:else}
+			{#await data.recommendations then recommendations}
+				{#if recommendations.length > 0}
+					<section class="mb-8">
+						<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
+						<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+							{#each recommendations as event, i (i)}
+								<EventRow {event} />
+							{/each}
+						</div>
+					</section>
+				{/if}
+			{/await}
 			<section>
 				<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
 				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
