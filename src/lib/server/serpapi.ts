@@ -16,10 +16,20 @@ export type DiscoverEvent = {
     image: string | null;
 };
 
+// the parts of a SerpAPI result we use
+type SerpEvent = {
+    title: string;
+    date?: { start_date?: string; when?: string };
+    venue?: { name?: string };
+    link?: string;
+    ticket_info?: { link?: string; source?: string }[];
+    image?: string;
+    thumbnail?: string;
+};
 
 const cache = db.collection<{ key: string; events: DiscoverEvent[]; fetchedAt: Date }>('discover_cache');
 
-function toIsoDate(text) {
+function toIsoDate(text?: string) {
     const parsed = new Date(`${text} ${new Date().getFullYear()}`);
     if (!text || isNaN(parsed.getTime())) return null;
 
@@ -48,7 +58,7 @@ async function searchSerpApi(city: string): Promise<DiscoverEvent[]> {
     const data = await res.json();
 
     if (!res.ok) throw new SerpApiError(data.error ?? `SerpAPI ERROR  ${res.status}`);
-    return (data.events_results ?? []).map((e) => ({
+    return (data.events_results ?? []).map((e: SerpEvent) => ({
         title: e.title,
         when: e.date?.when ?? '',
         isoDate: toIsoDate(e.date?.start_date),

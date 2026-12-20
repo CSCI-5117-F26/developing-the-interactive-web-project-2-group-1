@@ -11,7 +11,11 @@ export async function load({ locals, url }) {
 	const discover = Promise.all([discoverConcerts(city), getHistory(userId)])
 		.then(([found, history]) => {
 			const today = new Date().toISOString().slice(0, 10);
-			const scored = scoreEvents(found.events, history, today);
+			// soonest first, ones without a date go last
+			const byDate = found.events.toSorted((a, b) =>
+				(a.isoDate ?? '9999').localeCompare(b.isoDate ?? '9999')
+			);
+			const scored = scoreEvents(byDate, history, today);
 			return {
 				events: favorVistedVenues(scored), // shows at venues theyve been to come first
 				recommendations: recommendation(scored, 5)
