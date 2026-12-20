@@ -17,7 +17,7 @@ export type DiscoverEvent = {
 };
 
 
-const cache = db.collection<{ key; events; fetchedAt }>('discover_cache');
+const cache = db.collection<{ key: string; events: DiscoverEvent[]; fetchedAt: Date }>('discover_cache');
 
 function toIsoDate(text) {
     const parsed = new Date(`${text} ${new Date().getFullYear()}`);
@@ -42,7 +42,9 @@ async function searchSerpApi(city: string): Promise<DiscoverEvent[]> {
         gl: 'us',
         api_key: SERPAPI_API_KEY,
     });
-    const res = await fetch(`https://serpapi.com/search.json?${params}`);
+    const res = await fetch(`https://serpapi.com/search.json?${params}`, {
+        signal: AbortSignal.timeout(20_000) // give up after 20 seconds
+    });
     const data = await res.json();
 
     if (!res.ok) throw new SerpApiError(data.error ?? `SerpAPI ERROR  ${res.status}`);

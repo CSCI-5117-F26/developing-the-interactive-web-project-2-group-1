@@ -1,15 +1,17 @@
 import { redirect } from '@sveltejs/kit';
-import { discoverConcerts, SerpApiError } from '#lib/server/serpapi.ts';
+import { discoverConcerts } from '#lib/server/serpapi.ts';
 
 export async function load({ locals, url }) {
 	if (!locals.user) redirect(303, '/');
 	const city = url.searchParams.get('city')?.trim() || 'Minneapolis, MN';
 
-	try {
-		const { events, fetchedAt } = await discoverConcerts(city);
-		return { city, events, fetchedAt: fetchedAt.toISOString(), error: null };
-	} catch (err) {
-		const msg = err instanceof SerpApiError ? err.message : 'Couldnt load events, Try Again!';
-		return { city, events: [], fetchedAt: null, error: msg };
-	}
+	// not awaited, so the page opens right away and shows the spinner while it searches
+	const concerts = discoverConcerts(city)
+		.then((found) => found.events)
+		.catch((err) => {
+			console.error('discover search failed', err);
+			return null;
+		});
+
+	return { city, concerts };
 }

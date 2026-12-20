@@ -13,7 +13,6 @@
 
 	let { data } = $props();
 
-	let status = $state<'loaded' | 'loading' | 'empty' | 'error'>('loaded');
 	let locationDrawerOpen = $state(false);
 	let cityName = $derived(data.city.split(',')[0]);
 
@@ -49,12 +48,6 @@
 
 		return null;
 	}
-
-	let shown = $derived.by(() => {
-		const r = range(filter);
-		if (!r) return data.events;
-		return data.events.filter((e) => e.isoDate && e.isoDate >= r[0] && e.isoDate <= r[1]);
-	});
 </script>
 
 <svelte:head>
@@ -82,76 +75,40 @@
 		</button>
 	</header>
 
-	{#if status === 'loading'}
+	{#await data.concerts}
 		<div class="mt-32 flex justify-center">
 			<CircleNotchIcon class="size-10 animate-spin text-primary" />
 		</div>
-	{:else if status === 'error'}
-		<div class="mt-24 flex flex-col items-center gap-4 text-center">
-			<div
-				class="flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
-			>
-				<WarningCircleIcon class="size-10" />
+	{:then concerts}
+		{#if !concerts}
+			<div class="mt-24 flex flex-col items-center gap-4 text-center">
+				<div
+					class="flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
+				>
+					<WarningCircleIcon class="size-10" />
+				</div>
+				<p class="text-muted-foreground">Couldn't load concerts</p>
 			</div>
-			<p class="text-muted-foreground">Couldn't load concerts</p>
-		</div>
-	{:else if status === 'empty'}
-		<div class="mt-24 flex flex-col items-center gap-4 text-center">
-			<div
-				class="flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
-			>
-				<CalendarXIcon class="size-10" />
+		{:else if concerts.length === 0}
+			<div class="mt-24 flex flex-col items-center gap-4 text-center">
+				<div
+					class="flex size-24 items-center justify-center rounded-full bg-card text-muted-foreground"
+				>
+					<CalendarXIcon class="size-10" />
+				</div>
+				<p class="text-muted-foreground">No concerts found in {cityName}</p>
 			</div>
-			<p class="text-muted-foreground">No concerts to show</p>
-		</div>
-	{:else}
-		<section>
-			<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
-			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
-				{#each data.events as event, i (i)}
-					<EventRow {event} />
-				{/each}
-			</div>
-		</section>
-	{/if}
-
-	<!-- OG search stuff
-	<form method="GET">
-		<input name="city" value={data.city} placeholder="City, e.g. Minneapolis" required />
-		<button>Search</button>
-	</form>
-
-	{#if data.events.length > 0}
-		{#each FILTERS as f (f.value)}
-			<button onclick={() => (filter = f.value)} disabled={filter === f.value}>{f.label}</button>
-		{/each}
-	{/if}
-
-	{#if data.error}
-		<p>{data.error}</p>
-	{:else if data.city && data.events.length === 0}
-		<p>No upcoming concerts found in {data.city}.</p>
-	{:else if data.city && shown.length === 0}
-		<p>Nothing for this filter.</p>
-	{:else}
-		<div class="flex flex-col gap-3">
-			<ul>
-				{#each shown as event, i (i)}
-					<article class="flex gap-4 rounded-2xl bg-card p-3">
-						<p>{event.when}</p>
-						<p>{event.title}</p>
-						{#if event.venue}<p>{event.venue}</p>{/if}
-						{#if event.ticketLink}<a href={event.ticketLink}>
-								{event.ticketSource ?? 'Tickets'}
-							</a>{/if}
-						{#if event.link}
-							<a href={event.link}>Details</a>{/if}
-					</article>
-				{/each}
-			</ul>
-		</div>
-	{/if}
-	-->
+		{:else}
+			<section>
+				<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
+				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+					{#each concerts as event, i (i)}
+						<EventRow {event} />
+					{/each}
+				</div>
+			</section>
+		{/if}
+	{/await}
 </main>
 
 <LocationDrawer bind:open={locationDrawerOpen} city={data.city} />
