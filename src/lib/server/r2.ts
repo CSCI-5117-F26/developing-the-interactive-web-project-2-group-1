@@ -1,5 +1,6 @@
 import {
 	S3Client,
+	GetObjectCommand,
 	DeleteObjectCommand,
 	PutObjectCommand,
 	HeadObjectCommand
@@ -50,6 +51,18 @@ export async function getObjectInfo(key: string) {
 	try {
 		const head = await s3.send(new HeadObjectCommand({ Bucket: R2_BUCKET, Key: key }));
 		return { contentType: head.ContentType ?? '', size: head.ContentLength ?? 0 };
+	} catch (e) {
+		if ((e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404)
+			return null;
+		throw e;
+	}
+}
+
+// Downloads a file from R2, or gives back null if it isn't there
+export async function getObject(key: string) {
+	try {
+		const file = await s3.send(new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+		return file.Body ? { body: file.Body.transformToWebStream() } : null;
 	} catch (e) {
 		if ((e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404)
 			return null;

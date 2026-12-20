@@ -11,15 +11,17 @@
 	href={resolve('/concerts/[id]', { id: concert.id })}
 	class="flex items-center gap-4 rounded-2xl bg-card p-3"
 >
-	{#if concert.photoUrl}
-		<img src={concert.photoUrl} alt="" class="size-16 shrink-0 rounded-xl object-cover" />
-	{:else}
-		<div
-			class="flex size-16 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground"
-		>
-			<MusicNotesIcon class="size-6" />
-		</div>
-	{/if}
+	<!-- the picture covers up the music note once it's there -->
+	<div
+		class="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground"
+	>
+		<MusicNotesIcon class="size-6" />
+		{#await concert.photoUrl then url}
+			{#if url}
+				<img src={url} alt="" class="absolute inset-0 h-full w-full object-cover" />
+			{/if}
+		{/await}
+	</div>
 
 	<div class="min-w-0 flex-1">
 		<p class="text-xs font-semibold tracking-wide text-primary">

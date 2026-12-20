@@ -21,5 +21,6 @@ export const variables = defineEnvVars({
 	GEMINI_API_KEY: { schema: required }, // ticket scanning (Google AI Studio)
 	SETLISTFM_API_KEY: { schema: required }, // setlist lookup (api.setlist.fm)
 	SERPAPI_API_KEY: { schema: (value: string | undefined) => value ?? '' }, // optional: Discover can't look up concerts without it (https://serpapi.com/)
+	FANART_KEY: { schema: (value: string | undefined) => value ?? '' }, // optional: artist pictures only come from Deezer without it
 	TMM_API_KEY: { schema: (value: string | undefined) => value ?? '' } // optional: Listen falls back to the website without it
 });
