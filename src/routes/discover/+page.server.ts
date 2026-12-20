@@ -18,7 +18,13 @@ export async function load({ locals, url }) {
 			const scored = scoreEvents(byDate, history, today);
 			return {
 				events: favorVistedVenues(scored), // shows at venues theyve been to come first
-				recommendations: recommendation(scored, 5)
+				// only shows by artists or at venues they've been to, and not ones that already happened
+				recommendations: recommendation(
+					scored.filter(
+						(e) => (e.seenArtist || e.knownVenue) && (!e.isoDate || e.isoDate >= today)
+					),
+					5
+				)
 			};
 		})
 
