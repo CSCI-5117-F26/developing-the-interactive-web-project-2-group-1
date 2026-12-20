@@ -10,8 +10,6 @@
 	import LocationDrawer from '#lib/components/LocationDrawer.svelte';
 	import NavBar from '#lib/components/NavBar.svelte';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
-	import RecommendedCard from '#lib/components/RecommendedCard.svelte';
-	import { placeholderEvents } from '#lib/placeholder-events.ts';
 
 	let { data } = $props();
 
@@ -107,15 +105,6 @@
 			<p class="text-muted-foreground">No concerts to show</p>
 		</div>
 	{:else}
-		<section class="mb-8">
-			<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
-			<div class="-mx-5 flex scrollbar-none gap-3 overflow-x-auto px-5 md:mx-0 md:px-0">
-				{#each placeholderEvents as event, i (i)}
-					<RecommendedCard {event} />
-				{/each}
-			</div>
-		</section>
-
 		<section>
 			<h2 class="mb-3 text-xl font-bold">Coming to {cityName}</h2>
 			<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
