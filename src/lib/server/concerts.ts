@@ -1,4 +1,6 @@
+import { ObjectId } from 'mongodb';
 import { db } from '#lib/server/db.ts';
+import { deleteFile } from '#lib/server/r2.ts';
 
 export type ConcertPhoto = {
 	key: string;
@@ -54,6 +56,43 @@ export const concerts = db.collection<ConcertDoc>('concerts');
  * all associated media from db and R2. Returns true on success, and false if concert
  * isn't found or doesn't belong to user */
 export async function deleteConcert(id: string, userId: string): Promise<boolean> {
-	/* under construction */
+	if (!ObjectId.isValid(id)) return false;
+
+	const concert = await concerts.findOneAndDelete({ _id: new ObjectId(id), userId: userId });
+	if (!concert) return false;
+
+	for (const photo of concert.photos) {
+		await deleteFile(photo.key);
+	}
+	if (concert.ticketImageKey) {
+		await deleteFile(concert.ticketImageKey);
+	}
+	return true;
+}
+
+export async function deletePhoto(id: string, userId: string, key: string): Promise<boolean> {
+	if (!ObjectId.isValid(id)) return false;
+
+	const result = await concerts.updateOne(
+		{ _id: new ObjectId(id), userId: userId, 'photos.key': key },
+		{ $pull: { photos: { key: key } }, $set: { updatedAt: new Date() } }
+	);
+	if (result.matchedCount === 0) return false;
+
+	await deleteFile(key);
+	return true;
+}
+
+export async function deleteTicket(id: string, userId: string): Promise<boolean> {
+	if (!ObjectId.isValid(id)) return false;
+
+	const concert = await concerts.findOneAndUpdate(
+		{ _id: new ObjectId(id), userId: userId, ticketImageKey: { $ne: null } },
+		{ $set: { ticketImageKey: null, updatedAt: new Date() } },
+		{ returnDocument: 'before' }
+	);
+	if (!concert || !concert.ticketImageKey) return false;
+
+	await deleteFile(concert.ticketImageKey);
 	return true;
 }

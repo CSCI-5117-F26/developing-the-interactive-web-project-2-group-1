@@ -5,11 +5,15 @@
 	import SignupForm from '#lib/components/signup-form.svelte';
 </script>
 
+<svelte:head>
+	<title>Stubd</title>
+</svelte:head>
+
 <div class="fixed inset-0 bg-black bg-[url(/concert-bg.jpg)] bg-cover bg-center"></div>
 
 <section class="relative flex min-h-dvh flex-col pb-32">
 	<div class="relative flex flex-col justify-center bg-background/75 p-5 text-center">
-		<h1 class="text-4xl font-bold">Concert Journal</h1>
+		<h1 class="font-display text-6xl">Stubd</h1>
 		<p class="mt-4 text-lg">Your ticket to great memories</p>
 	</div>
 

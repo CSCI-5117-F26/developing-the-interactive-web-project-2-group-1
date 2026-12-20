@@ -22,9 +22,9 @@
 	<Sheet.Content
 		side="bottom"
 		showCloseButton={false}
-		class="mx-auto max-w-md rounded-t-3xl border-none bg-card px-5 pt-3 pb-8"
+		class="mx-auto max-w-md rounded-t-3xl border-none bg-card px-5 pt-3 pb-8 md:translate-y-1/2 md:rounded-3xl md:pb-5 md:data-[side=bottom]:bottom-1/2"
 	>
-		<div class="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/40"></div>
+		<div class="mx-auto h-1.5 w-10 rounded-full bg-muted-foreground/40 md:hidden"></div>
 
 		<Sheet.Title class="mt-2 text-center text-2xl font-bold">Add a concert</Sheet.Title>
 
@@ -57,7 +57,7 @@
 					<MagnifyingGlassIcon class="size-5" />
 				</div>
 				<div class="flex-1">
-					<p class="font-semibold">Search for a show</p>
+					<p class="font-semibold">Search for a concert</p>
 					<p class="text-sm text-muted-foreground">Find it by artist and date</p>
 				</div>
 				<CaretRightIcon class="size-5 shrink-0 text-muted-foreground" />

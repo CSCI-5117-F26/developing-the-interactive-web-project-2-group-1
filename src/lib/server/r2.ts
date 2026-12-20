@@ -1,6 +1,7 @@
 import {
 	S3Client,
 	GetObjectCommand,
+	DeleteObjectCommand,
 	PutObjectCommand,
 	HeadObjectCommand
 } from '@aws-sdk/client-s3';
@@ -35,6 +36,14 @@ export async function createUploadUrl(userId: string, contentType: string, size:
 		{ expiresIn: 300 }
 	);
 	return { url, key };
+}
+
+export async function deleteFile(key: string) {
+	try {
+		await s3.send(new DeleteObjectCommand({ Bucket: R2_BUCKET, Key: key }));
+	} catch (e) {
+		console.error("Couldn't delete " + key + ' from R2', e);
+	}
 }
 
 // Looks up a file in R2 without downloading it

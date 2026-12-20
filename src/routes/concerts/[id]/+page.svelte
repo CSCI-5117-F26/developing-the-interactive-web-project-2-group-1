@@ -9,6 +9,7 @@
 		CaretLeftIcon,
 		CaretUpIcon,
 		CheckIcon,
+		DotsThreeIcon,
 		MapPinIcon,
 		PlusIcon,
 		TrashIcon,
@@ -17,9 +18,18 @@
 	import { formatConcertDate } from '#lib/dates.ts';
 	import { MAX_PHOTOS, writePicks } from '#lib/story/picks.ts';
 	import { uploadPhoto } from '#lib/upload.ts';
+	import NavBar from '#lib/components/NavBar.svelte';
+	import PhotoViewer from '#lib/components/PhotoViewer.svelte';
+	import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
-	import placeholderTicket from '#lib/assets/placeholder-ticket.jpg';
-	import { deleteConcert, getListenLink, updateSetlist, type EditableSet } from '#lib/concerts.ts';
+	import {
+		deleteConcert,
+		deletePhoto,
+		deleteTicket,
+		getListenLink,
+		updateSetlist,
+		type EditableSet
+	} from '#lib/concerts.ts';
 
 	let { data } = $props();
 	let concert = $derived(data.concert);
@@ -143,6 +153,50 @@
 			deleting = false;
 		}
 	}
+	let viewerOpen = $state(false);
+	let viewerUrl = $state('');
+	let viewerKey = $state('');
+	let deletingPhoto = $state(false);
+	let photoError = $state('');
+
+	function openPhoto(index: number) {
+		viewerUrl = concert.photoUrls[index];
+		viewerKey = concert.photoKeys[index];
+		photoError = '';
+		viewerOpen = true;
+	}
+
+	function openTicket() {
+		viewerUrl = concert.ticketUrl ?? '';
+		viewerKey = '';
+		photoError = '';
+		viewerOpen = true;
+	}
+
+	async function handleDeletePhoto() {
+		const name = viewerKey ? 'photo' : 'ticket';
+		if (!confirm('Are you sure you want to delete this ' + name + '?')) return;
+
+		deletingPhoto = true;
+		photoError = '';
+		try {
+			if (viewerKey) {
+				const deleted = concert.photoKeys.indexOf(viewerKey);
+				await deletePhoto(concert.id, viewerKey);
+				// the photos after it move up a spot, so the picked ones have to move too
+				picked = picked.filter((i) => i !== deleted).map((i) => (i > deleted ? i - 1 : i));
+			} else {
+				await deleteTicket(concert.id);
+			}
+			viewerOpen = false;
+			await invalidateAll();
+		} catch (e) {
+			photoError = e instanceof Error ? e.message : 'Delete failed';
+		} finally {
+			deletingPhoto = false;
+		}
+	}
+
 	// ---- editing the setlist ----
 	let editing = $state(false);
 	let draft = $state<EditableSet[]>([]); // a copy of the sets we change while editing
@@ -239,8 +293,12 @@
 	}
 </script>
 
+<svelte:head>
+	<title>{concert.artist} | Stubd</title>
+</svelte:head>
+
 <div>
-	<div class={['relative h-72', topPhoto && 'md:h-96']}>
+	<div class={['relative h-72 md:pt-16', topPhoto && 'md:h-96']}>
 		{#if topPhoto}
 			<!-- faces are usually near the top of artist photos, so don't crop that part off -->
 			<img
@@ -259,7 +317,9 @@
 		{/if}
 
 		<!-- the photo fills the whole screen, but the buttons stay lined up with the text below -->
-		<div class="relative mx-auto flex max-w-md items-center justify-between p-4">
+		<div
+			class="relative mx-auto flex max-w-md items-center justify-between p-4 md:max-w-4xl md:px-5"
+		>
 			<a
 				href={resolve('/concerts')}
 				aria-label="Back to concerts"
@@ -267,293 +327,331 @@
 			>
 				<CaretLeftIcon class="size-6" />
 			</a>
-			<button
-				onclick={editing ? cancelEditing : startEditing}
-				class="rounded-full bg-black/40 px-4 py-2 text-sm font-semibold transition-colors hover:bg-black/60 active:bg-black/70"
-			>
-				{editing ? 'Cancel' : 'Edit'}
-			</button>
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger
+					disabled={deleting}
+					aria-label="Concert options"
+					class="flex size-10 items-center justify-center rounded-full bg-black/40 transition-colors hover:bg-black/60 active:bg-black/70 disabled:opacity-50"
+				>
+					<DotsThreeIcon class="size-6" />
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-auto">
+					<DropdownMenu.Item variant="destructive" onSelect={handleDelete}>
+						<TrashIcon />
+						Delete concert
+					</DropdownMenu.Item>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
 		</div>
 	</div>
 
-	<main class="relative mx-auto -mt-16 max-w-md px-5 pb-28">
-		<p class="text-sm font-semibold text-primary">{formatConcertDate(concert.date)}</p>
-		<h1 class="mt-1 font-display text-5xl">{concert.artist}</h1>
-		<p class="mt-2 flex items-center gap-1 text-muted-foreground">
-			<MapPinIcon class="size-4 shrink-0" />
-			{concert.venue} · {concert.city}
-		</p>
+	<main class="relative mx-auto -mt-16 max-w-md px-5 pb-28 md:max-w-4xl">
+		<div class="md:grid md:grid-cols-2 md:gap-10">
+			<div>
+				<p class="text-sm font-semibold text-primary">{formatConcertDate(concert.date)}</p>
+				<h1 class="mt-1 font-display text-5xl">{concert.artist}</h1>
+				<p class="mt-2 flex items-center gap-1 text-muted-foreground">
+					<MapPinIcon class="size-4 shrink-0" />
+					{concert.venue} · {concert.city}
+				</p>
 
-		{#if concert.timesSeen > 1}
-			<span class="mt-4 inline-block rounded-full bg-card px-3 py-1 text-sm">
-				{timesSeenText(concert.timesSeen)}
-			</span>
-		{/if}
-
-		<div class="mt-6 flex gap-3">
-			<Button
-				onclick={listen}
-				disabled={listening || songCount === 0}
-				size="lg"
-				class="h-11 flex-1"
-			>
-				{listening ? 'Loading…' : 'Listen'}
-			</Button>
-			<Button
-				href={resolve(`/concerts/[id]/share${writePicks(picked)}`, { id: concert.id })}
-				variant="outline"
-				size="lg"
-				class="h-11 flex-1"
-			>
-				{shareText(picked.length)}
-			</Button>
-		</div>
-		{#if listenError}
-			<p class="mt-2 text-sm text-destructive">{listenError}</p>
-		{/if}
-
-		<section class="mt-8">
-			<div class="mb-3 flex items-baseline justify-between">
-				<h2 class="text-2xl font-bold">Setlist</h2>
-				{#if (editing ? draftCount : songCount) > 0}
-					<span class="text-muted-foreground">{editing ? draftCount : songCount} songs</span>
-				{/if}
-			</div>
-
-			{#if editing}
-				<!-- EDIT MODE: every song shows, with remove on the left and move up/down on the right -->
-				{#each draft as set, setIndex (setIndex)}
-					{#if set.songs.length > 0 && setLabel(set)}
-						<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">
-							{setLabel(set)}
-						</p>
-					{/if}
-					<ol>
-						{#each set.songs as song, songIndex (songIndex)}
-							<li class="flex items-center gap-2 border-b border-border py-2">
-								<button
-									onclick={() => removeSong(setIndex, songIndex)}
-									aria-label={'Remove ' + song.name}
-									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground/50 transition-colors hover:text-destructive active:text-destructive"
-								>
-									<TrashIcon class="size-4" />
-								</button>
-								<span class="w-6 text-right text-muted-foreground">
-									{songNumber(setIndex, songIndex)}
-								</span>
-								<span class="flex-1 truncate">{song.name}</span>
-								<button
-									onclick={() => moveSong(setIndex, songIndex, -1)}
-									disabled={songIndex === 0}
-									aria-label={'Move ' + song.name + ' up'}
-									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
-								>
-									<ArrowUpIcon class="size-4" />
-								</button>
-								<button
-									onclick={() => moveSong(setIndex, songIndex, 1)}
-									disabled={songIndex === set.songs.length - 1}
-									aria-label={'Move ' + song.name + ' down'}
-									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
-								>
-									<ArrowDownIcon class="size-4" />
-								</button>
-							</li>
-						{/each}
-					</ol>
-				{/each}
-
-				{#if addingSong}
-					<div class="flex items-center gap-2 border-b border-border py-2">
-						<span class="size-9 shrink-0"></span>
-						<!-- empty spot so it lines up with the trash cans -->
-						<span class="w-6 text-right text-muted-foreground">{draftCount + 1}</span>
-						<input
-							use:focusOnMount
-							bind:value={newSongName}
-							onkeydown={onNewSongKeydown}
-							placeholder="Song title"
-							maxlength="200"
-							aria-label="New song title"
-							class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground/60"
-						/>
-						<button
-							onclick={addSong}
-							disabled={!newSongName.trim()}
-							aria-label="Add song"
-							class="flex size-9 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-white/10 disabled:opacity-30"
-						>
-							<CheckIcon class="size-4" />
-						</button>
-						<button
-							onclick={stopAddingSong}
-							aria-label="Stop adding songs"
-							class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-						>
-							<XIcon class="size-4" />
-						</button>
-					</div>
-				{:else}
-					<button
-						onclick={startAddingSong}
-						class="flex w-full items-center gap-2 border-b border-border py-2 text-muted-foreground transition-colors hover:text-foreground"
-					>
-						<span class="flex size-9 shrink-0 items-center justify-center">
-							<PlusIcon class="size-4" />
-						</span>
-						<span>Add a song</span>
-					</button>
+				{#if concert.timesSeen > 1}
+					<span class="mt-4 inline-block rounded-full bg-card px-3 py-1 text-sm">
+						{timesSeenText(concert.timesSeen)}
+					</span>
 				{/if}
 
-				{#if draftCount === 0 && !addingSong}
-					<p class="mt-3 text-muted-foreground">No songs in this setlist yet.</p>
-				{/if}
-
-				{#if saveError}
-					<p class="mt-3 text-sm text-destructive">{saveError}</p>
-				{/if}
-
-				<div class="mt-4 flex gap-3">
+				<div class="mt-6 flex gap-3">
 					<Button
-						onclick={cancelEditing}
-						disabled={saving}
+						onclick={listen}
+						disabled={listening || songCount === 0}
+						size="lg"
+						class="h-11 flex-1"
+					>
+						{listening ? 'Loading…' : 'Listen'}
+					</Button>
+					<Button
+						href={resolve(`/concerts/[id]/share${writePicks(picked)}`, { id: concert.id })}
 						variant="outline"
 						size="lg"
 						class="h-11 flex-1"
 					>
-						Cancel
-					</Button>
-					<Button onclick={saveEdits} disabled={saving} size="lg" class="h-11 flex-1">
-						{saving ? 'Saving…' : 'Save changes'}
+						{shareText(picked.length)}
 					</Button>
 				</div>
-			{:else}
-				<!-- NORMAL MODE: same as before -->
-				{#each numberedSets as set, i (i)}
-					<!-- only the first 5 songs show until you expand, so later set headings wait too -->
-					{#if set.label && (showAllSongs || (set.songs[0]?.number ?? 0) <= 5)}
-						<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">
-							{set.label}
+				{#if listenError}
+					<p class="mt-2 text-sm text-destructive">{listenError}</p>
+				{/if}
+				{#if deleteError}
+					<p class="mt-2 text-sm text-destructive">{deleteError}</p>
+				{/if}
+
+				<section class="mt-8">
+					<div class="mb-3 flex items-baseline justify-between">
+						<div class="flex items-baseline gap-3">
+							<h2 class="text-2xl font-bold">Setlist</h2>
+							{#if (editing ? draftCount : songCount) > 0}
+								<span class="text-muted-foreground">{editing ? draftCount : songCount} songs</span>
+							{/if}
+						</div>
+						<button
+							onclick={editing ? cancelEditing : startEditing}
+							disabled={saving}
+							class="font-semibold text-primary"
+						>
+							{editing ? 'Cancel' : 'Edit'}
+						</button>
+					</div>
+
+					{#if editing}
+						<!-- EDIT MODE: every song shows, with remove on the left and move up/down on the right -->
+						{#each draft as set, setIndex (setIndex)}
+							{#if set.songs.length > 0 && setLabel(set)}
+								<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">
+									{setLabel(set)}
+								</p>
+							{/if}
+							<ol>
+								{#each set.songs as song, songIndex (songIndex)}
+									<li class="flex items-center gap-2 border-b border-border py-2">
+										<button
+											onclick={() => removeSong(setIndex, songIndex)}
+											aria-label={'Remove ' + song.name}
+											class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground/50 transition-colors hover:text-destructive active:text-destructive"
+										>
+											<TrashIcon class="size-4" />
+										</button>
+										<span class="w-6 text-right text-muted-foreground">
+											{songNumber(setIndex, songIndex)}
+										</span>
+										<span class="flex-1 truncate">{song.name}</span>
+										<button
+											onclick={() => moveSong(setIndex, songIndex, -1)}
+											disabled={songIndex === 0}
+											aria-label={'Move ' + song.name + ' up'}
+											class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
+										>
+											<ArrowUpIcon class="size-4" />
+										</button>
+										<button
+											onclick={() => moveSong(setIndex, songIndex, 1)}
+											disabled={songIndex === set.songs.length - 1}
+											aria-label={'Move ' + song.name + ' down'}
+											class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground disabled:opacity-30"
+										>
+											<ArrowDownIcon class="size-4" />
+										</button>
+									</li>
+								{/each}
+							</ol>
+						{/each}
+
+						{#if addingSong}
+							<div class="flex items-center gap-2 border-b border-border py-2">
+								<span class="size-9 shrink-0"></span>
+								<!-- empty spot so it lines up with the trash cans -->
+								<span class="w-6 text-right text-muted-foreground">{draftCount + 1}</span>
+								<input
+									use:focusOnMount
+									bind:value={newSongName}
+									onkeydown={onNewSongKeydown}
+									placeholder="Song title"
+									maxlength="200"
+									aria-label="New song title"
+									class="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground/60"
+								/>
+								<button
+									onclick={addSong}
+									disabled={!newSongName.trim()}
+									aria-label="Add song"
+									class="flex size-9 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-white/10 disabled:opacity-30"
+								>
+									<CheckIcon class="size-4" />
+								</button>
+								<button
+									onclick={stopAddingSong}
+									aria-label="Stop adding songs"
+									class="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
+								>
+									<XIcon class="size-4" />
+								</button>
+							</div>
+						{:else}
+							<button
+								onclick={startAddingSong}
+								class="flex w-full items-center gap-2 border-b border-border py-2 text-muted-foreground transition-colors hover:text-foreground"
+							>
+								<span class="flex size-9 shrink-0 items-center justify-center">
+									<PlusIcon class="size-4" />
+								</span>
+								<span>Add a song</span>
+							</button>
+						{/if}
+
+						{#if draftCount === 0 && !addingSong}
+							<p class="mt-3 text-muted-foreground">No songs in this setlist yet.</p>
+						{/if}
+
+						{#if saveError}
+							<p class="mt-3 text-sm text-destructive">{saveError}</p>
+						{/if}
+
+						<div class="mt-4 flex gap-3">
+							<Button
+								onclick={cancelEditing}
+								disabled={saving}
+								variant="outline"
+								size="lg"
+								class="h-11 flex-1"
+							>
+								Cancel
+							</Button>
+							<Button onclick={saveEdits} disabled={saving} size="lg" class="h-11 flex-1">
+								{saving ? 'Saving…' : 'Save changes'}
+							</Button>
+						</div>
+					{:else}
+						<!-- NORMAL MODE: same as before -->
+						{#each numberedSets as set, i (i)}
+							<!-- only the first 5 songs show until you expand, so later set headings wait too -->
+							{#if set.label && (showAllSongs || (set.songs[0]?.number ?? 0) <= 5)}
+								<p class="mt-4 text-xs font-semibold tracking-wide text-muted-foreground">
+									{set.label}
+								</p>
+							{/if}
+							<ol>
+								{#each set.songs as song (song.number)}
+									{#if showAllSongs || song.number <= 5}
+										<li class="flex gap-4 border-b border-border py-3">
+											<span class="w-6 text-right text-muted-foreground">{song.number}</span>
+											<span>{song.name}</span>
+										</li>
+									{/if}
+								{/each}
+							</ol>
+						{:else}
+							<p class="text-muted-foreground">No setlist saved for this concert.</p>
+						{/each}
+
+						{#if songCount > 5}
+							<button
+								onclick={() => (showAllSongs = !showAllSongs)}
+								class="mt-4 flex items-center gap-1 font-semibold text-primary"
+							>
+								{#if showAllSongs}
+									Show less
+									<CaretUpIcon class="size-4" />
+								{:else}
+									Show all {songCount} songs
+									<CaretDownIcon class="size-4" />
+								{/if}
+							</button>
+						{/if}
+						<a
+							href={concert.setlistUrl ?? 'https://www.setlist.fm'}
+							target="_blank"
+							rel="noreferrer"
+							class="mt-2 flex items-center gap-1 text-sm text-muted-foreground"
+						>
+							Setlist from setlist.fm
+							<ArrowSquareOutIcon class="size-3.5" />
+						</a>
+					{/if}
+				</section>
+			</div>
+
+			<div>
+				<section class="mt-8">
+					<div class="mb-3 flex items-center justify-between">
+						<h2 class="text-2xl font-bold">Photos</h2>
+						<button onclick={pickPhotos} disabled={uploading} class="font-semibold text-primary">
+							{uploading ? 'Uploading…' : 'Add'}
+						</button>
+					</div>
+
+					{#if uploadError}
+						<p class="mb-3 text-sm text-destructive">{uploadError}</p>
+					{/if}
+
+					{#if concert.photoUrls.length > 0}
+						<p class="mb-3 text-sm text-muted-foreground">
+							Check up to {MAX_PHOTOS} photos to put on your share image
 						</p>
 					{/if}
-					<ol>
-						{#each set.songs as song (song.number)}
-							{#if showAllSongs || song.number <= 5}
-								<li class="flex gap-4 border-b border-border py-3">
-									<span class="w-6 text-right text-muted-foreground">{song.number}</span>
-									<span>{song.name}</span>
-								</li>
-							{/if}
+
+					<div class="grid grid-cols-3 gap-2">
+						{#each concert.photoUrls as url, i (url)}
+							{@const isPicked = picked.includes(i)}
+							<div class="relative">
+								<button
+									onclick={() => openPhoto(i)}
+									aria-label={'Open photo ' + (i + 1)}
+									class="block w-full"
+								>
+									<img src={url} alt="" class="aspect-square w-full rounded-xl object-cover" />
+								</button>
+								<!-- the button is bigger than the circle so it's easier to tap -->
+								<button
+									onclick={() => togglePhoto(i)}
+									disabled={!isPicked && picked.length >= MAX_PHOTOS}
+									aria-pressed={isPicked}
+									aria-label="Share photo {i + 1}"
+									class="absolute top-0 right-0 p-2 disabled:opacity-40"
+								>
+									<span
+										class="flex size-6 items-center justify-center rounded-full border-2 {isPicked
+											? 'border-primary bg-primary text-primary-foreground'
+											: 'border-white bg-black/40'}"
+									>
+										{#if isPicked}
+											<CheckIcon class="size-4" />
+										{/if}
+									</span>
+								</button>
+							</div>
 						{/each}
-					</ol>
-				{:else}
-					<p class="text-muted-foreground">No setlist saved for this show.</p>
-				{/each}
+						<button
+							onclick={pickPhotos}
+							disabled={uploading}
+							aria-label="Add photos"
+							class="flex aspect-square items-center justify-center rounded-xl border-2 border-dashed border-border text-muted-foreground"
+						>
+							<PlusIcon class="size-6" />
+						</button>
+					</div>
 
-				{#if songCount > 5}
-					<button
-						onclick={() => (showAllSongs = !showAllSongs)}
-						class="mt-4 flex items-center gap-1 font-semibold text-primary"
-					>
-						{#if showAllSongs}
-							Show less
-							<CaretUpIcon class="size-4" />
-						{:else}
-							Show all {songCount} songs
-							<CaretDownIcon class="size-4" />
-						{/if}
-					</button>
+					<input
+						bind:this={fileInput}
+						onchange={onPhotosPicked}
+						type="file"
+						accept="image/*"
+						multiple
+						class="hidden"
+					/>
+				</section>
+
+				{#if concert.ticketUrl}
+					<section class="mt-8">
+						<h2 class="mb-3 text-2xl font-bold">Your ticket</h2>
+						<button onclick={openTicket} aria-label="Open ticket" class="w-full">
+							<img src={concert.ticketUrl} alt="Your ticket" class="w-full rounded-xl" />
+						</button>
+					</section>
 				{/if}
-				<a
-					href={concert.setlistUrl ?? 'https://www.setlist.fm'}
-					target="_blank"
-					rel="noreferrer"
-					class="mt-2 flex items-center gap-1 text-sm text-muted-foreground"
-				>
-					Setlist from setlist.fm
-					<ArrowSquareOutIcon class="size-3.5" />
-				</a>
-			{/if}
-		</section>
-
-		<section class="mt-8">
-			<div class="mb-3 flex items-center justify-between">
-				<h2 class="text-2xl font-bold">Photos</h2>
-				<button onclick={pickPhotos} disabled={uploading} class="font-semibold text-primary">
-					{uploading ? 'Uploading…' : 'Add'}
-				</button>
 			</div>
-
-			{#if uploadError}
-				<p class="mb-3 text-sm text-destructive">{uploadError}</p>
-			{/if}
-
-			{#if concert.photoUrls.length > 0}
-				<p class="mb-3 text-sm text-muted-foreground">
-					Tap up to {MAX_PHOTOS} photos to put on your share image
-				</p>
-			{/if}
-
-			<div class="grid grid-cols-3 gap-2">
-				{#each concert.photoUrls as url, i (url)}
-					{@const isPicked = picked.includes(i)}
-					<button
-						onclick={() => togglePhoto(i)}
-						disabled={!isPicked && picked.length >= MAX_PHOTOS}
-						aria-pressed={isPicked}
-						aria-label="Share photo {i + 1}"
-						class="relative aspect-square overflow-hidden rounded-xl disabled:opacity-40"
-					>
-						<img src={url} alt="" class="h-full w-full object-cover" />
-						{#if isPicked}
-							<span class="absolute inset-0 rounded-xl border-3 border-primary"></span>
-							<span
-								class="absolute top-2 right-2 flex size-6 items-center justify-center rounded-full bg-primary text-primary-foreground"
-							>
-								<CheckIcon class="size-4" />
-							</span>
-						{/if}
-					</button>
-				{/each}
-				<button
-					onclick={pickPhotos}
-					disabled={uploading}
-					aria-label="Add photos"
-					class="flex aspect-square items-center justify-center rounded-xl border-2 border-dashed border-border text-muted-foreground"
-				>
-					<PlusIcon class="size-6" />
-				</button>
-			</div>
-
-			<input
-				bind:this={fileInput}
-				onchange={onPhotosPicked}
-				type="file"
-				accept="image/*"
-				multiple
-				class="hidden"
-			/>
-		</section>
-
-		<section class="mt-8">
-			<h2 class="mb-3 text-2xl font-bold">Your ticket</h2>
-			{#if concert.ticketUrl}
-				<img src={concert.ticketUrl} alt="Your ticket" class="w-full rounded-xl" />
-			{:else}
-				<img src={placeholderTicket} alt="Example ticket" class="w-full rounded-xl" />
-			{/if}
-		</section>
-
-		<section class="mt-8">
-			<Button
-				onclick={handleDelete}
-				disabled={deleting}
-				aria-label="Delete Concert"
-				size="lg"
-				class="h-11 w-full flex-1"
-			>
-				{deleting ? 'Deleting...' : 'Delete Concert'}
-			</Button>
-		</section>
+		</div>
 	</main>
+
+	<div class="hidden md:block">
+		<NavBar />
+	</div>
+
+	<PhotoViewer
+		bind:open={viewerOpen}
+		url={viewerUrl}
+		title={viewerKey ? 'Photo' : 'Ticket'}
+		deleting={deletingPhoto}
+		error={photoError}
+		onDelete={handleDeletePhoto}
+	/>
 </div>

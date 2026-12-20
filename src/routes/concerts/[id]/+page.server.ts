@@ -23,8 +23,10 @@ export async function load({ locals, params, url }) {
 	}
 
 	const photoUrls: string[] = [];
+	const photoKeys: string[] = [];
 	for (const photo of concert.photos) {
 		photoUrls.push(PUBLIC_R2_URL + '/' + photo.key);
+		photoKeys.push(photo.key);
 	}
 
 	let ticketUrl = null;
@@ -50,6 +52,7 @@ export async function load({ locals, params, url }) {
 			city: concert.venue.city,
 			date: concert.date,
 			photoUrls: photoUrls,
+			photoKeys: photoKeys,
 			ticketUrl: ticketUrl,
 			timesSeen: timesSeen,
 			// older test concerts were saved before setlists existed
