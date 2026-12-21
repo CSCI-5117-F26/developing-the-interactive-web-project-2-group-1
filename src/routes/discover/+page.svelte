@@ -13,7 +13,11 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 
 	let { data } = $props();
-
+	function reasonFor(event) {
+		if (event.seenArtist) return `You've seen ${event.seenArtist}`;
+		if (event.knownVenue) return `You've been to ${event.knownVenue}`;
+		return null; //default if no history
+	}
 	let locationDrawerOpen = $state(false);
 	let cityName = $derived(data.city.split(',')[0]);
 
@@ -107,7 +111,7 @@
 						<h2 class="mb-3 text-xl font-bold">Recommended for you</h2>
 						<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 							{#each recommendations as event, i (i)}
-								<EventRow {event} />
+								<EventRow {event} reason={reasonFor(event)} />
 							{/each}
 						</div>
 					</section>
@@ -131,7 +135,10 @@
 				</div>
 				<div class="grid grid-cols-1 gap-3 md:grid-cols-2">
 					{#each shown as event, i (i)}
-						<EventRow {event} />
+						<EventRow
+							{event}
+							reason={event.knownVenue ? `You've been to ${event.knownVenue}` : null}
+						/>
 					{:else}
 						<p class="text-muted-foreground">Nothing for these dates</p>
 					{/each}

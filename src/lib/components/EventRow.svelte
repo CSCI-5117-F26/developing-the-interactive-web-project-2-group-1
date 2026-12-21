@@ -2,7 +2,7 @@
 	import { MONTHS } from '#lib/dates.ts';
 	import type { DiscoverEvent } from '#lib/server/serpapi.ts';
 
-	let { event }: { event: DiscoverEvent } = $props();
+	let { event, reason = null }: { event: DiscoverEvent; reason?: string | null } = $props();
 
 	let dateParts = $derived(event.isoDate ? event.isoDate.split('-') : null);
 	let time = $derived(event.when.split(', ').pop());
@@ -27,6 +27,7 @@
 
 	<div class="min-w-0 flex-1">
 		<p class="truncate font-semibold">{event.title}</p>
+		{#if reason}<p class="truncate text-xs font-medium text-primary">{reason}</p>{/if}
 		<p class="truncate text-sm text-muted-foreground">
 			{#if event.venue}{event.venue} ·{/if}
 			{time}

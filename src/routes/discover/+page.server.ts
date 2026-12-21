@@ -11,6 +11,7 @@ export async function load({ locals, url }) {
 	const discover = Promise.all([discoverConcerts(city), getHistory(userId)])
 		.then(([found, history]) => {
 			const today = new Date().toISOString().slice(0, 10);
+			const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 			// soonest first, ones without a date go last
 			const byDate = found.events.toSorted((a, b) =>
 				(a.isoDate ?? '9999').localeCompare(b.isoDate ?? '9999')
@@ -21,7 +22,7 @@ export async function load({ locals, url }) {
 				// only shows by artists or at venues they've been to, and not ones that already happened
 				recommendations: recommendation(
 					scored.filter(
-						(e) => (e.seenArtist || e.knownVenue) && (!e.isoDate || e.isoDate >= today)
+						(e) => (e.seenArtist || e.knownVenue) && (!e.isoDate || e.isoDate >= yesterday)
 					),
 					5
 				)
