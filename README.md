@@ -20,6 +20,7 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 (one sentence per bullet, maximum 4 bullets):**
 
 * Turning a concert into an Instagram story image in the browser, with six styles and text that resizes to fit any artist name or setlist.
+* Discover finds real upcoming concerts in any city and recommends the ones by artists or at venues already in your journal.
 
 Which (if any) device integration(s) does your app support?
 
@@ -82,7 +83,7 @@ Which (if any) progressive web app feature(s) does your app support?
 
 **Is there anything special we need to know in order to effectively test your app? (optional):**
 
-* ...
+* "Recommended for you" on Discover only shows up if a concert in your journal has the same artist or venue as an upcoming show nearby. For Minneapolis, try adding a concert at the Dakota.
 
 
 
@@ -90,6 +91,12 @@ Which (if any) progressive web app feature(s) does your app support?
 
 **[Add a screenshot of each key page](https://stackoverflow.com/questions/10189356/how-to-add-screenshot-to-readmes-in-github-repository)
 along with a very brief caption:**
+
+### Discover
+
+<img src="docs/screenshots/discover-page.jpg" alt="Discover page with recommended concerts in Minneapolis" width="300">
+
+*Upcoming concerts in your city, with recommendations based on the concerts you've been to (shown with a sample journal)*
 
 ### Share page
 
@@ -115,6 +122,7 @@ Please do not document required libraries (e.g., VUE, Firebase, vuefire).**
 * [Google Gemini API](https://ai.google.dev/) (`@google/genai`): reads the artist, venue, city and date off a photo of a ticket, wristband, screenshot or PDF. Uses `gemini-3.5-flash-lite`, and falls back to `gemini-3.6-flash` if it's busy or out of free requests. Needs `GEMINI_API_KEY`.
 * [setlist.fm API](https://api.setlist.fm/docs/1.0/index.html): finds the show that matches the scanned ticket and pulls its setlist. Needs `SETLISTFM_API_KEY` (free key from setlist.fm, limited to about 2 requests a second).
 * [fanart.tv API](https://fanart.tv/): artist photos for the share page. Needs `FANART_KEY`, but the app still works without it.
+* [SerpAPI](https://serpapi.com/) (Google Events): finds upcoming concerts in a city for the Discover page. Results are saved for 36 hours because the free plan only has 250 searches a month. Needs `SERPAPI_API_KEY`, but the rest of the app still works without it.
 * [Deezer API](https://developers.deezer.com/api): more artist photos, plus album covers if there aren't enough photos. No key needed.
 
 **If there's anything else you would like to disclose about how your project
