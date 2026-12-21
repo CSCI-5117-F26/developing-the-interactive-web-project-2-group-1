@@ -33,6 +33,7 @@ Which (if any) device integration(s) does your app support?
 
 Which (if any) progressive web app feature(s) does your app support?
 
+* Installable: on a phone you can add Stubd to your home screen (Share > Add to Home Screen on iPhone, Install app on Android Chrome). It gets its own icon and opens full screen without the browser bar, using a web app manifest.
 * Responsive: every page works on phones, tablets and laptops. Phones get a bottom tab bar and laptops get a top nav bar with two-column pages.
 * Served over HTTPS (Vercel), which the camera and the phone share menu both need.
 * App-like on phones: full-screen pages, a bottom tab bar, a slide-up menu for adding a concert, and the phone's own share menu.
