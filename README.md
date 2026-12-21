@@ -5,13 +5,16 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 ## App Info:
 
 * Team Name: Yarakani
-* App Name: TODO
+* App Name: Stubd
 * App Link: https://concert-journal-eosin.vercel.app/
 
 ### Students
 
 * Ray Amberg, amber079@umn.edu
 * Blake Gabriel, gabri354@umn.edu
+* Yassir Abdalla, abdal167@umn.edu
+* Nipun Bhatnagar, bhatn058@umn.edu
+* Kane Stirling, stirl027@umn.edu
 
 
 ## Key Features
@@ -19,16 +22,21 @@ CSCI 5117, Fall 2026, [assignment description](https://canvas.umn.edu/courses/57
 **Describe the most challenging features you implemented
 (one sentence per bullet, maximum 4 bullets):**
 
+* Scanning a ticket, wristband or screenshot reads the artist, venue and date off it and finds the matching show and setlist on setlist.fm.
 * Turning a concert into an Instagram story image in the browser, with six styles and text that resizes to fit any artist name or setlist.
 * Discover finds real upcoming concerts in any city and recommends the ones by artists or at venues already in your journal.
 
 Which (if any) device integration(s) does your app support?
 
+* Camera: the scan page opens the phone or laptop camera in the page so you can take a picture of your ticket. You can also upload a photo or screenshot instead.
 * Share menu: on phones, the share page opens the phone's own share menu so the image can go straight to Instagram, Messages or any other app.
 
 Which (if any) progressive web app feature(s) does your app support?
 
-* ...
+* Responsive: every page works on phones, tablets and laptops. Phones get a bottom tab bar and laptops get a top nav bar with two-column pages.
+* Served over HTTPS (Vercel), which the camera and the phone share menu both need.
+* App-like on phones: full-screen pages, a bottom tab bar, a slide-up menu for adding a concert, and the phone's own share menu.
+* Fast first load: concert pages and Discover open right away and fill in slower parts (artist pictures, concert search) when they arrive.
 
 
 
@@ -92,6 +100,30 @@ Which (if any) progressive web app feature(s) does your app support?
 **[Add a screenshot of each key page](https://stackoverflow.com/questions/10189356/how-to-add-screenshot-to-readmes-in-github-repository)
 along with a very brief caption:**
 
+### Concerts
+
+<img src="docs/screenshots/concerts-list.jpg" alt="Concerts list grouped by year with artist pictures" width="300">
+
+*Your concerts by year, each with your own photo or a picture of the artist*
+
+### Concert page
+
+<img src="docs/screenshots/concert-page.jpg" alt="Wallows concert page with Listen and Share buttons and the setlist" width="300">
+
+*Concert details, setlist from setlist.fm, your photos and ticket, plus Listen and Share*
+
+### Scan ticket
+
+<img src="docs/screenshots/scan-page.png" alt="Scan page with the camera view and a box to fit the ticket in" width="300">
+
+*Take a picture of your ticket or upload one*
+
+### Search
+
+<img src="docs/screenshots/search-page.jpg" alt="Find a concert form with artist, date, venue and city" width="300">
+
+*Add a concert without a ticket by searching for it*
+
 ### Discover
 
 <img src="docs/screenshots/discover-page.jpg" alt="Discover page with recommended concerts in Minneapolis" width="300">
@@ -110,7 +142,6 @@ along with a very brief caption:**
 
 *Scrapbook, ticket stub, riso poster, vinyl, film strip and Y2K zine*
 
-![](https://media.giphy.com/media/o0vwzuFwCGAFO/giphy.gif)
 
 
 
@@ -124,9 +155,10 @@ Please do not document required libraries (e.g., VUE, Firebase, vuefire).**
 * [fanart.tv API](https://fanart.tv/): artist photos for the share page. Needs `FANART_KEY`, but the app still works without it.
 * [SerpAPI](https://serpapi.com/) (Google Events): finds upcoming concerts in a city for the Discover page. Results are saved for 36 hours because the free plan only has 250 searches a month. Needs `SERPAPI_API_KEY`, but the rest of the app still works without it.
 * [Deezer API](https://developers.deezer.com/api): more artist photos, plus album covers if there aren't enough photos. No key needed.
+* [TuneMyMusic API](https://www.tunemymusic.com/): the Listen button turns a setlist into a playlist you can open in your music app. Needs `TMM_API_KEY`, and without it Listen opens the TuneMyMusic website instead.
 
 **If there's anything else you would like to disclose about how your project
 relied on external code, expertise, or anything else, please disclose that
 here:**
 
-* The background images for the share page styles were made with AI help.
+* ...
